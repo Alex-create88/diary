@@ -1,0 +1,329 @@
+/* 数据管理与搜索：hero 图标按钮组、数据面板、搜索面板；沿用柔雾玻璃语言，深浅主题自动适配 */
+
+/* ---------- hero 图标按钮组（搜索 / 数据 / 主题共用） ---------- */
+.hero-actions {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-icon-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 0.5px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--text-sub);
+  box-shadow: var(--shadow-sm);
+  transition: color var(--transition), transform var(--transition),
+    box-shadow var(--transition);
+}
+
+.hero-icon-btn:hover {
+  color: var(--brand-deep);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+
+.hero-icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* ---------- 面板容器（与主题面板同构） ---------- */
+.data-wrap,
+.search-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.data-wrap.is-open,
+.search-wrap.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.data-overlay,
+.search-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(35, 31, 48, 0.32);
+  opacity: 0;
+  transition: opacity var(--transition-slow);
+}
+
+.data-wrap.is-open .data-overlay,
+.search-wrap.is-open .search-overlay {
+  opacity: 1;
+}
+
+.data-panel,
+.search-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 32px);
+  max-width: 420px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: var(--gap);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 18px)) scale(0.98);
+  transition: opacity var(--transition-slow), transform var(--transition-slow);
+}
+
+.data-wrap.is-open .data-panel,
+.search-wrap.is-open .search-panel {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.data-panel-head,
+.search-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gap);
+}
+
+.data-panel-title,
+.search-panel-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.data-x,
+.search-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-sub);
+  transition: background var(--transition), color var(--transition);
+}
+
+.data-x:hover,
+.search-x:hover {
+  background: var(--brand-softer);
+  color: var(--brand-deep);
+}
+
+/* ---------- 数据分组 ---------- */
+.data-group + .data-group {
+  margin-top: var(--gap);
+}
+
+.data-group-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-bottom: 8px;
+}
+
+.data-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.data-row + .data-row,
+.data-row + .data-tip {
+  margin-top: 8px;
+}
+
+.data-action {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: var(--radius-pill);
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-sub);
+  transition: border-color var(--transition), color var(--transition),
+    background var(--transition), transform var(--transition);
+}
+
+.data-action:hover {
+  border-color: var(--brand);
+  color: var(--brand-deep);
+}
+
+.data-action:active {
+  transform: scale(0.97);
+}
+
+.data-action.primary {
+  width: 100%;
+  margin-bottom: 10px;
+  background: linear-gradient(to bottom, var(--brand), var(--brand-deep));
+  border-color: transparent;
+  color: var(--white);
+  box-shadow: var(--btn-shadow);
+}
+
+.data-action.primary:hover {
+  color: var(--white);
+}
+
+.data-number {
+  width: 92px;
+  flex: none;
+  padding: 9px 10px;
+  border-radius: var(--radius-pill);
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.data-number:focus {
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+
+.data-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.data-status {
+  margin-top: var(--gap);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--brand-deep);
+  min-height: 16px;
+}
+
+.data-status.is-error {
+  color: var(--danger);
+}
+
+/* ---------- 搜索输入与结果 ---------- */
+.search-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.search-input:focus {
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+
+.search-empty {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.search-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+  transition: border-color var(--transition), background var(--transition),
+    transform var(--transition);
+}
+
+.search-item:hover {
+  border-color: var(--brand);
+  background: var(--brand-softer);
+}
+
+.search-item:active {
+  transform: scale(0.99);
+}
+
+.search-item-date {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-deep);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+
+.search-hit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.search-hit-type {
+  flex: none;
+  font-size: 11px;
+  color: var(--brand-deep);
+  background: var(--brand-soft);
+  border-radius: var(--radius-pill);
+  padding: 1px 8px;
+  line-height: 1.6;
+}
+
+.search-hit-text {
+  font-size: 13px;
+  color: var(--text-sub);
+  line-height: 1.6;
+}
+
+.search-hit-text mark {
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+/* ---------- 窄屏：面板贴近底部，呈底部抽屉 ---------- */
+@media (max-width: 480px) {
+  .data-panel,
+  .search-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transform: translateY(24px);
+  }
+
+  .data-wrap.is-open .data-panel,
+  .search-wrap.is-open .search-panel {
+    transform: translateY(0);
+  }
+}

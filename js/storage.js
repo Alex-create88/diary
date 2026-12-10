@@ -40,11 +40,27 @@
     };
   }
 
+  /* 数据迁移：按版本号逐步升级旧结构，返回是否发生变更。
+     未来字段调整在此追加，例如 if (from < 2) { …; changed = true; } */
+  function migrate(meta) {
+    var changed = false;
+    var from = meta.version || 0;
+    if (from !== C.SCHEMA_VERSION) {
+      meta.version = C.SCHEMA_VERSION;
+      changed = true;
+    }
+    return changed;
+  }
+
   function readMeta() {
     var meta = readJson(C.KEY_META, null);
     if (!meta) {
       meta = createDefaultMeta();
       writeJson(C.KEY_META, meta);
+      return meta;
+    }
+    if (migrate(meta)) {
+      writeMeta(meta);
     }
     return meta;
   }
@@ -71,6 +87,42 @@
       }
     });
     return map;
+  }
+
+  /* 枚举全部已保存记录的日期：遍历 localStorage，按前缀过滤，业务不直接碰存储 */
+  function listRecordDates() {
+    var prefix = C.KEY_RECORD_PREFIX;
+    var dates = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (key && key.indexOf(prefix) === 0) {
+        dates.push(key.slice(prefix.length));
+      }
+    }
+    return dates.sort();
+  }
+
+  /* 导出用：返回全部记录（含日期），按日期升序 */
+  function getAllRecords() {
+    return listRecordDates().map(function (dateStr) {
+      return { date: dateStr, data: readRawRecord(dateStr) };
+    }).filter(function (item) {
+      return item.data !== null;
+    });
+  }
+
+  function removeRecord(dateStr) {
+    try {
+      localStorage.removeItem(recordKey(dateStr));
+      return true;
+    } catch (e) {
+      console.error('删除记录失败：' + dateStr, e);
+      return false;
+    }
+  }
+
+  function bulkRemoveRecords(dates) {
+    return dates.filter(removeRecord).length;
   }
 
   /* 标签新增：去重、长度与总量校验集中在此 */
@@ -108,6 +160,10 @@
     readRawRecord: readRawRecord,
     writeRecord: writeRecord,
     readRecordsInRange: readRecordsInRange,
+    listRecordDates: listRecordDates,
+    getAllRecords: getAllRecords,
+    removeRecord: removeRecord,
+    bulkRemoveRecords: bulkRemoveRecords,
     addTag: addTag,
     removeTag: removeTag
   };

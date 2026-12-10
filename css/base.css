@@ -1,4 +1,5 @@
-/* 基础重置与通用组件：卡片、按钮、输入、导航、权重类，各页面复用，不重复定义 */
+/* 基础重置与通用组件：柔雾背景、毛玻璃卡片、按钮、输入、导航与动效，
+   各页面复用，不重复定义 */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -12,10 +13,25 @@ body {
 
 body {
   font-family: var(--font);
-  background: var(--bg);
+  /* 柔焦渐变打底，叠加三处低饱和光斑，固定不随滚动 */
+  background: var(--glow-1), var(--glow-2), var(--glow-3), var(--bg-base);
+  background-attachment: fixed;
   color: var(--text);
   line-height: 1.6;
+  /* 兜底：任何元素超宽都不产生横向滚动 */
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+/* 极细微颗粒噪点：SVG 湍流纹理，低透明度叠在最上层，营造柔焦胶片感 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 button {
@@ -35,6 +51,8 @@ select {
 
 /* ---------- 应用骨架 ---------- */
 #app {
+  position: relative;
+  z-index: 1;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -47,32 +65,49 @@ select {
   margin: 0 auto;
   padding: var(--gap);
   /* 手机端为底部固定导航预留空间 */
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
 }
 
-/* 手机端：底部 Tab，带 iPhone 安全区 */
+/* 手机端：底部毛玻璃 Tab，带 iPhone 安全区 */
 .tab-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
   z-index: 10;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: 0 -6px 24px rgba(124, 108, 180, 0.1);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
 .tab-btn {
   flex: 1;
-  padding: 14px 0;
+  position: relative;
+  padding: 15px 0;
   color: var(--text-sub);
   font-size: 15px;
+  transition: color var(--transition);
 }
 
+/* 选中项淡紫下划线指示 */
 .tab-btn.is-active {
-  color: var(--brand);
+  color: var(--brand-deep);
   font-weight: 600;
+}
+
+.tab-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
 }
 
 /* 页面切换 */
@@ -84,13 +119,31 @@ select {
   display: block;
 }
 
-/* ---------- 通用卡片 ---------- */
+/* ---------- 毛玻璃卡片：大圆角 + 双层柔影 + 0.5px 白边 ---------- */
 .card {
-  background: var(--surface);
-  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card), var(--glass-highlight), var(--glass-hairline);
   padding: var(--gap);
-  box-shadow: var(--shadow-card);
   margin-bottom: var(--gap);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+/* 入场淡入上浮，渲染即触发 */
+.card {
+  animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg), var(--glass-highlight), var(--glass-hairline);
 }
 
 .card-title {
@@ -99,51 +152,57 @@ select {
   margin-bottom: var(--gap-sm);
 }
 
-/* ---------- 通用按钮 ---------- */
+/* ---------- 按钮：微立体填充 + 柔和投影 ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--brand);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to bottom, var(--brand), var(--brand-deep));
   color: var(--white);
   font-size: 14px;
-  transition: background var(--transition), transform var(--transition);
+  box-shadow: var(--btn-shadow), var(--glass-highlight);
+  transition: transform var(--transition), box-shadow var(--transition),
+    background var(--transition);
 }
 
 .btn:hover {
-  background: var(--brand-deep);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(155, 138, 214, 0.4), var(--glass-highlight);
 }
 
 .btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .btn-ghost {
-  background: var(--bg);
+  background: var(--glass-bg-strong);
   color: var(--text);
+  box-shadow: var(--shadow-sm), var(--glass-hairline);
 }
 
 .btn-ghost:hover {
+  color: var(--brand-deep);
   background: var(--brand-softer);
-  color: var(--brand);
 }
 
-/* ---------- 表单控件 ---------- */
+/* ---------- 表单控件：半透明底，聚焦柔光晕 ---------- */
 .input,
 .textarea {
   width: 100%;
-  border: 1px solid var(--border);
+  border: 0.5px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  background: var(--surface);
+  padding: 11px 13px;
+  background: var(--glass-bg-strong);
   outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
 
 .input:focus,
 .textarea:focus {
   border-color: var(--brand);
+  box-shadow: var(--focus-ring);
 }
 
 .textarea {
@@ -153,24 +212,14 @@ select {
 
 .field-hint {
   font-size: 12px;
-  color: var(--text-sub);
+  color: var(--text-faint);
+  font-weight: 400;
 }
 
 /* ---------- 任务重要性：JS 只挂类名，颜色集中在此 ---------- */
-.weight-high {
-  background: var(--weight-high-bg);
-  color: var(--weight-high-text);
-}
-
-.weight-mid {
-  background: var(--weight-mid-bg);
-  color: var(--weight-mid-text);
-}
-
-.weight-low {
-  background: var(--weight-low-bg);
-  color: var(--weight-low-text);
-}
+.weight-high { background: var(--weight-high-bg); color: var(--weight-high-text); }
+.weight-mid { background: var(--weight-mid-bg); color: var(--weight-mid-text); }
+.weight-low { background: var(--weight-low-bg); color: var(--weight-low-text); }
 
 /* ---------- 桌面端：顶部导航 + 记录页双列 ---------- */
 @media (min-width: 641px) {
@@ -179,21 +228,31 @@ select {
     width: 100%;
     max-width: 960px;
     margin: 0 auto;
-    border-top: none;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm), var(--glass-hairline);
   }
 
-  .tab-btn {
-    padding: 16px 0;
-    border-bottom: 2px solid transparent;
-  }
-
-  .tab-btn.is-active {
-    border-bottom-color: var(--brand);
+  .tab-btn.is-active::after {
+    bottom: 4px;
   }
 
   .app-main {
     padding-bottom: var(--gap-lg);
+  }
+}
+
+/* ---------- 无障碍：偏好减弱动效时关闭位移、缩放与动画 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card:hover {
+    transform: none;
   }
 }

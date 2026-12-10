@@ -1,0 +1,211 @@
+/* 主题面板样式：入口按钮的通用样式见 data.css 的 .hero-icon-btn */
+
+/* ---------- 面板容器：默认隐藏 ---------- */
+.theme-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.theme-wrap.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* 遮罩：压暗 + 轻微模糊，聚焦面板 */
+.theme-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(35, 31, 48, 0.32);
+  opacity: 0;
+  transition: opacity var(--transition-slow);
+}
+
+.theme-wrap.is-open .theme-overlay {
+  opacity: 1;
+}
+
+/* 面板卡片：毛玻璃居中，自底部上浮 */
+.theme-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 32px);
+  max-width: 420px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: var(--gap);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 18px)) scale(0.98);
+  transition: opacity var(--transition-slow), transform var(--transition-slow);
+}
+
+.theme-wrap.is-open .theme-panel {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.theme-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gap);
+}
+
+.theme-panel-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.theme-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-sub);
+  transition: background var(--transition), color var(--transition);
+}
+
+.theme-x:hover {
+  background: var(--brand-softer);
+  color: var(--brand-deep);
+}
+
+/* ---------- 分组 ---------- */
+.theme-group + .theme-group {
+  margin-top: var(--gap);
+}
+
+.theme-group-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-bottom: 8px;
+}
+
+.theme-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* 单个色点：圆形主色 + 下方名称 */
+.theme-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  width: 44px;
+}
+
+.theme-dot::before {
+  content: '';
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--dot);
+  border: 2px solid transparent;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4),
+    0 2px 6px rgba(60, 55, 90, 0.18);
+  transition: transform var(--transition-bounce), border-color var(--transition);
+}
+
+.theme-dot:hover::before {
+  transform: scale(1.12);
+}
+
+/* 选中：白圈描边 + 对勾感放大 */
+.theme-dot.is-active::before {
+  border-color: var(--surface);
+  outline: 2px solid var(--brand);
+  transform: scale(1.08);
+}
+
+.theme-dot-name {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.theme-dot.is-active .theme-dot-name {
+  color: var(--brand-deep);
+  font-weight: 600;
+}
+
+/* ---------- 自定义取色器 ---------- */
+.theme-color-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.theme-color-field input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.theme-color-field input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 4px;
+}
+
+.theme-color-field input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 8px;
+}
+
+.theme-color-field span {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+/* ---------- 恢复默认 ---------- */
+.theme-reset {
+  width: 100%;
+  margin-top: var(--gap);
+  padding: 9px;
+  border-radius: var(--radius-pill);
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-sub);
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.theme-reset:hover {
+  border-color: var(--brand);
+  color: var(--brand-deep);
+}
+
+/* ---------- 窄屏：面板贴近底部，更像底部抽屉 ---------- */
+@media (max-width: 480px) {
+  .theme-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transform: translateY(24px);
+  }
+
+  .theme-wrap.is-open .theme-panel {
+    transform: translateY(0);
+  }
+}

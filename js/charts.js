@@ -55,11 +55,11 @@
             return x.moodAvg;
           }),
           spanGaps: false,
-          borderColor: cssVar('--black'),
-          backgroundColor: 'rgba(17,17,20,0.08)',
+          borderColor: cssVar('--text'),
+          backgroundColor: cssVar('--chart-fill'),
           tension: 0.3,
           pointRadius: 3,
-          pointBackgroundColor: cssVar('--black')
+          pointBackgroundColor: cssVar('--text')
         }]
       },
       options: options

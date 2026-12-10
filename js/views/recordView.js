@@ -44,7 +44,8 @@
     return chips.join('');
   }
 
-  function buildMoodCard(period) {
+  /* 单个时段一列：标题/分数 + 垂直玫瑰滑块 + 标签 + 鼓励语 + 清除，三列同构 */
+  function buildMoodCol(period) {
     var entry = record.mood[period.key];
     var isFilled = !!entry;
     /* 未记录时滑块停在中间仅作展示，配合 is-idle 灰色，不写入数据 */
@@ -54,19 +55,56 @@
       ((displayScore - C.MOOD_MIN) / (C.MOOD_MAX - C.MOOD_MIN)) * 100;
     var scoreText = isFilled ? entry.score + ' 分' : '未记录';
 
-    return '<div class="card mood-card" data-period="' + period.key + '">' +
+    return '<div class="mood-col" data-period="' + period.key + '">' +
       '<div class="mood-head">' +
         '<span class="mood-period">' + period.label + '</span>' +
         '<span class="mood-score" data-role="score-text">' + scoreText + '</span>' +
       '</div>' +
       '<input type="range" class="mood-slider' + (isFilled ? '' : ' is-idle') +
-        '" style="--fill:' + fillPercent + '%" data-action="mood-score" min="' +
+        '" orient="vertical" style="--fill:' + fillPercent + '%" data-action="mood-score" min="' +
         C.MOOD_MIN + '" max="' + C.MOOD_MAX + '" value="' + displayScore + '">' +
       '<div class="tag-list" data-role="tag-list">' + buildTagChips(period.key) + '</div>' +
-      '<input type="text" class="reason-input input" data-action="mood-reason" maxlength="' +
+      buildCheer(entry) +
+      '<button type="button" class="clear-period" data-action="clear-period">清除</button>' +
+    '</div>';
+  }
+
+  /* 鼓励语片段：未记录显示淡色引导；已记录结合标签与分数取句；
+     data-key 存状态键，供拖动或切换标签时判断是否需要换句 */
+  function buildCheer(entry) {
+    if (!entry) {
+      return '<p class="mood-cheer is-empty" data-role="cheer" data-key="empty">' +
+        '<span class="cheer-text">' + C.CHEER_HINT + '</span></p>';
+    }
+    return '<p class="mood-cheer" data-role="cheer" data-key="' +
+      Mood.cheerKeyOf(entry) + '"><span class="cheer-text">' +
+      U.escapeHtml(Mood.cheerForEntry(entry)) + '</span></p>';
+  }
+
+  /* 整合卡片：三个垂直滑块平行并排于同一整体 */
+  function buildMoodBoard() {
+    return '<div class="card mood-board">' +
+      '<div class="mood-grid">' +
+        C.MOOD_PERIODS.map(buildMoodCol).join('') +
+      '</div>' +
+    '</div>';
+  }
+
+  /* 原因区单行：时段小标签 + 输入框，字体整体小于其他模块 */
+  function buildReasonRow(period) {
+    var entry = record.mood[period.key];
+    return '<div class="reason-row" data-period="' + period.key + '">' +
+      '<span class="reason-label">' + period.label + '</span>' +
+      '<input type="text" class="reason-input" data-action="mood-reason" maxlength="' +
         C.LIMIT_REASON + '" placeholder="是因为……" value="' +
         U.escapeHtml(entry ? entry.reason : '') + '">' +
-      '<button type="button" class="btn btn-ghost clear-period" data-action="clear-period">清除该时段</button>' +
+    '</div>';
+  }
+
+  /* 原因独立卡片，位于心情卡片下方 */
+  function buildReasonBoard() {
+    return '<div class="card reason-board">' +
+      C.MOOD_PERIODS.map(buildReasonRow).join('') +
     '</div>';
   }
 
@@ -144,10 +182,31 @@
 
   function buildHero() {
     return '<header class="hero">' +
-      '<div class="hero-logo"><img src="assets/icons/icon-192.png" alt="玫瑰图标"></div>' +
+      '<div class="hero-logo"><img src="assets/rose-dark.png" alt="玫瑰图标"></div>' +
       '<div class="hero-text">' +
         '<h1 class="hero-title">' + greeting() + '</h1>' +
         '<p class="hero-sub">记录此刻的心情与小确幸</p>' +
+      '</div>' +
+      '<div class="hero-actions">' +
+        '<button type="button" class="hero-icon-btn" data-action="open-search" aria-label="搜索">' +
+          '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+            '<circle cx="11" cy="11" r="7"></circle>' +
+            '<path d="M20.5 20.5L17 17"></path>' +
+          '</svg>' +
+        '</button>' +
+        '<button type="button" class="hero-icon-btn" data-action="open-data" aria-label="数据管理">' +
+          '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>' +
+          '</svg>' +
+        '</button>' +
+        '<button type="button" class="hero-icon-btn" data-action="open-theme" aria-label="更换主题">' +
+          '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.8-1.7 1.7-1.7h1.7c2.4 0 4-1.6 4-4C21 6.4 17 3 12 3z"></path>' +
+            '<circle cx="7.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"></circle>' +
+            '<circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"></circle>' +
+            '<circle cx="16.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"></circle>' +
+          '</svg>' +
+        '</button>' +
       '</div>' +
     '</header>';
   }
@@ -167,7 +226,7 @@
       '</div>' +
       '<button type="button" class="date-nav" data-action="next-day" aria-label="后一天"' +
         (isToday ? ' disabled' : '') + '>›</button>' +
-      '<button type="button" class="btn btn-ghost" data-action="today">今天</button>' +
+      '<button type="button" class="today-btn" data-action="today">今天</button>' +
     '</div>';
   }
 
@@ -180,7 +239,8 @@
           ' · <span data-role="save-status">已保存</span></span>' +
       '</div>' +
       '<textarea id="diary-input" data-action="diary-input" maxlength="' + C.LIMIT_DIARY +
-        '" placeholder="今天发生了什么？">' + U.escapeHtml(record.diary.content) + '</textarea>' +
+        '" placeholder="' + C.DIARY_PLACEHOLDER + '">' +
+        U.escapeHtml(record.diary.content) + '</textarea>' +
     '</div>';
   }
 
@@ -188,33 +248,35 @@
 
   function renderAll() {
     root.innerHTML = buildHero() +
+      /* 今日任务全宽置顶，打开即见；随后才是心情与日记 */
+      buildTaskSection() +
       '<div class="record-grid">' +
         '<div class="record-col">' +
           buildDateBar() +
-          C.MOOD_PERIODS.map(buildMoodCard).join('') +
+          buildMoodBoard() +
+          buildReasonBoard() +
         '</div>' +
         '<div class="record-col">' +
-          buildTaskSection() +
           buildDiarySection() +
         '</div>' +
       '</div>';
   }
 
   function refreshTagList(periodKey) {
-    var card = root.querySelector('.mood-card[data-period="' + periodKey + '"]');
-    card.querySelector('[data-role="tag-list"]').innerHTML = buildTagChips(periodKey);
+    var col = root.querySelector('.mood-col[data-period="' + periodKey + '"]');
+    col.querySelector('[data-role="tag-list"]').innerHTML = buildTagChips(periodKey);
   }
 
   function refreshTaskList() {
     root.querySelector('[data-role="task-list"]').innerHTML = buildTaskList();
   }
 
-  function refreshMoodCard(periodKey) {
-    var card = root.querySelector('.mood-card[data-period="' + periodKey + '"]');
+  function refreshMoodCol(periodKey) {
     var period = C.MOOD_PERIODS.find(function (item) {
       return item.key === periodKey;
     });
-    card.outerHTML = buildMoodCard(period);
+    root.querySelector('.mood-col[data-period="' + periodKey + '"]').outerHTML =
+      buildMoodCol(period);
   }
 
   function refreshRing() {
@@ -233,8 +295,26 @@
   /* ---------- 事件处理 ---------- */
 
   function periodKeyOf(target) {
-    var card = target.closest('.mood-card');
-    return card ? card.dataset.period : null;
+    var box = target.closest('[data-period]');
+    return box ? box.dataset.period : null;
+  }
+
+  /* 同步鼓励语：状态键(标签+档位)变化时才换句，
+     键不变则保持当前句子，避免 input 高频触发导致文字随机乱跳 */
+  function updateCheer(col, entry) {
+    var cheerEl = col.querySelector('[data-role="cheer"]');
+    var newKey = Mood.cheerKeyOf(entry);
+    if (!cheerEl.classList.contains('is-empty') && cheerEl.dataset.key === newKey) {
+      return;
+    }
+    cheerEl.classList.remove('is-empty');
+    cheerEl.dataset.key = newKey;
+    var textEl = cheerEl.querySelector('.cheer-text');
+    textEl.textContent = Mood.cheerForEntry(entry);
+    /* 强制回流后重启动画，让新句子轻微淡入 */
+    textEl.style.animation = 'none';
+    void textEl.offsetWidth;
+    textEl.style.animation = '';
   }
 
   function handleClick(e) {
@@ -259,7 +339,7 @@
         break;
       case 'clear-period':
         Mood.clearPeriod(record.mood, periodKeyOf(actionEl));
-        refreshMoodCard(periodKeyOf(actionEl));
+        refreshMoodCol(periodKeyOf(actionEl));
         scheduleSave();
         break;
       case 'tag-toggle':
@@ -298,6 +378,9 @@
       entry.tags.splice(index, 1);
     }
     refreshTagList(periodKey);
+    /* 标签变化可能改变鼓励语，按最新 entry 同步 */
+    var toggleCol = root.querySelector('.mood-col[data-period="' + periodKey + '"]');
+    updateCheer(toggleCol, entry);
     scheduleSave();
   }
 
@@ -357,8 +440,9 @@
       } else {
         record.mood[periodKey] = Mood.makeEntry(value, [], '');
       }
-      var card = e.target.closest('.mood-card');
-      card.querySelector('[data-role="score-text"]').textContent = value + ' 分';
+      var col = e.target.closest('.mood-col');
+      col.querySelector('[data-role="score-text"]').textContent = value + ' 分';
+      updateCheer(col, record.mood[periodKey]);
       scheduleSave();
     } else if (action === 'mood-reason') {
       var key = periodKeyOf(actionEl);
@@ -425,6 +509,11 @@
     root.addEventListener('change', handleChange);
     root.addEventListener('input', handleInput);
     root.addEventListener('keydown', handleKeydown);
+
+    /* 导入/清理后由数据服务派发，重新渲染当前日期 */
+    global.addEventListener('diary:data-changed', function () {
+      loadDate(dateStr);
+    });
   }
 
   global.Diary.RecordView = {

@@ -1,40 +1,87 @@
-/* 设计变量：配色、品牌色、权重色、热力图、形状、间距、阴影、动效统一入口，
-   其余样式只引用不硬编码 */
+/* 设计令牌：柔雾玻璃 + 低饱和氛围感的唯一入口，
+   配色、阴影、模糊、水晶球、动效集中管理，业务样式只引用不硬编码 */
 :root {
-  /* 基础色（黑白基调） */
-  --bg: #f6f6f8;
+  /* 基础色：暖调雾白，避免生硬纯黑 */
+  --bg: #f4f2f9;
   --surface: #ffffff;
-  --text: #1d1d22;
-  --text-sub: #7a7a85;
-  --border: #e9e9ef;
-  --black: #111114;
+  --text: #2b2933;
+  --text-sub: #8a8794;
+  --text-faint: rgba(43, 41, 51, 0.6); /* 辅助小字，降到 60% 透明度 */
+  --border: #eceaf2;
   --white: #ffffff;
-  --danger: #c0392b;
+  --danger: #d97a85; /* 柔玫红，替代生硬警示色 */
 
-  /* 品牌紫：呼应玫瑰与热力图，用于强调、焦点、滑块、进度环 */
-  --brand: #7c5fc0;
-  --brand-deep: #6a4fb0;
-  --brand-soft: #e9e3f7;
+  /* 品牌紫：低饱和柔紫，用于强调、水晶球、焦点 */
+  --brand: #9b8ad6;
+  --brand-deep: #8675c4;
+  --brand-soft: #e7e1f6;
   --brand-softer: #f3f0fb;
+  --brand-glow: rgba(155, 138, 214, 0.35);
 
-  /* 任务重要性配色：高淡紫 / 中淡绿 / 低淡蓝 */
-  --weight-high-bg: #e9e3f7;
-  --weight-high-text: #7c5fc0;
-  --weight-mid-bg: #e3f4ea;
-  --weight-mid-text: #3d8b57;
-  --weight-low-bg: #e4eef9;
-  --weight-low-text: #4a78a8;
+  /* 毛玻璃：70% 通透 + 模糊 + 0.5px 半透明白边 */
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-blur: blur(22px) saturate(150%);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-hairline: inset 0 0 0 0.5px rgba(255, 255, 255, 0.55);
+  --input-bg: rgba(255, 255, 255, 0.78);
+  /* 日记书写区聚焦：柔和内发光，替代生硬边框 */
+  --diary-focus:
+    inset 0 0 0 1px rgba(155, 138, 214, 0.35),
+    inset 0 2px 10px rgba(155, 138, 214, 0.12);
+
+  /* 双层柔影：外层淡紫投影 + 内层微弱发光，无生硬边线 */
+  --shadow-sm: 0 2px 8px rgba(124, 108, 180, 0.08);
+  --shadow-card: 0 8px 24px rgba(124, 108, 180, 0.12),
+    0 2px 6px rgba(124, 108, 180, 0.06);
+  --shadow-lg: 0 16px 40px rgba(124, 108, 180, 0.18),
+    0 4px 10px rgba(124, 108, 180, 0.08);
+  --btn-shadow: 0 6px 16px rgba(155, 138, 214, 0.32);
+
+  /* 垂直情绪滑块：弱化淡色轨道 + 玫瑰简图；轨道在白色衬底后方穿过，不与玫瑰直接重合 */
+  --slider-w: 6px;
+  --slider-track: #f2f1f6;
+  --slider-track-shadow: inset 0 1px 2px rgba(60, 55, 90, 0.06);
+  /* 轨道填充：半透明淡紫，刻意压低存在感，避免与黑色玫瑰叠色显脏 */
+  --slider-fill: linear-gradient(to top,
+    rgba(155, 138, 214, 0.45), rgba(155, 138, 214, 0.26));
+  --thumb-size: 36px;
+  /* 玫瑰简图：黑色描边透明底，与品牌头部图标同源，路径相对本样式表 */
+  --thumb-rose: url("../assets/rose-dark.png");
+  /* 玫瑰的白色圆形衬底：把轨道与玫瑰隔开，营造悬浮感 */
+  --thumb-base-bg: rgba(255, 255, 255, 0.72);
+  --thumb-base-border: rgba(255, 255, 255, 0.9);
+  /* 玫瑰边缘白光 + 衬底柔影，双重隔离 */
+  --thumb-shadow:
+    drop-shadow(0 0 3px rgba(255, 255, 255, 0.95))
+    drop-shadow(0 3px 6px rgba(124, 108, 180, 0.22));
+  --thumb-shadow-active:
+    drop-shadow(0 0 4px rgba(255, 255, 255, 0.95))
+    drop-shadow(0 3px 6px rgba(124, 108, 180, 0.22))
+    drop-shadow(0 0 10px rgba(155, 138, 214, 0.5));
+
+  /* 任务重要性：高淡紫 / 中淡绿 / 低淡蓝，统一低饱和 */
+  --weight-high-bg: #ece6f8;
+  --weight-high-text: #8675c4;
+  --weight-mid-bg: #e4f2e9;
+  --weight-mid-text: #5d9b75;
+  --weight-low-bg: #e6eef8;
+  --weight-low-text: #6a8db8;
 
   /* 热力图档位：0 无记录，1~3 记录完整度 */
-  --heat-0: #f0f0f3;
-  --heat-1: #ddd7ec;
-  --heat-2: #b6a9d8;
-  --heat-3: #7c5fc0;
+  --heat-0: #f1eff5;
+  --heat-1: #e2dcf2;
+  --heat-2: #c2b3e6;
+  --heat-3: #9b8ad6;
 
-  /* 形状 */
-  --radius-sm: 10px;
+  /* 折线图区域填充：浅色模式用深色低透明，深色模式在主题服务中覆盖为浅色低透明 */
+  --chart-fill: rgba(43, 41, 51, 0.08);
+
+  /* 形状：大圆角，营造柔和呼吸感 */
+  --radius-sm: 12px;
   --radius-md: 16px;
-  --radius-lg: 22px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
 
   /* 间距 */
@@ -43,16 +90,25 @@
   --gap: 16px;
   --gap-lg: 24px;
 
-  /* 阴影：分层更细腻，避免生硬的单块投影 */
-  --shadow-sm: 0 1px 2px rgba(17, 17, 20, 0.04);
-  --shadow-card: 0 1px 2px rgba(17, 17, 20, 0.04), 0 6px 20px rgba(17, 17, 20, 0.05);
-  --shadow-lg: 0 12px 32px rgba(17, 17, 20, 0.1);
+  /* 动效：标准缓动 + 弹动曲线，时长克制在 0.2s 档 */
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-bounce: 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-slow: 0.4s ease;
 
-  /* 动效 */
-  --transition: 0.2s ease;
-  --transition-slow: 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* 柔焦背景：淡紫到奶白的柔缓径向渐变，多光斑供玻璃透出 */
+  --bg-base: radial-gradient(120% 90% at 15% 0%,
+    #efe9fb 0%, #f7f4fd 42%, #fbf9fe 100%);
+  --glow-1: radial-gradient(480px circle at 8% 12%,
+    rgba(155, 138, 214, 0.18), transparent 60%);
+  --glow-2: radial-gradient(520px circle at 95% 8%,
+    rgba(224, 178, 200, 0.18), transparent 58%);
+  --glow-3: radial-gradient(560px circle at 50% 100%,
+    rgba(168, 190, 230, 0.16), transparent 60%);
 
-  /* 系统字体栈，不加载网络字体 */
+  /* 聚焦光晕 */
+  --focus-ring: 0 0 0 3px rgba(155, 138, 214, 0.2);
+
+  /* 系统圆润无衬线字体栈，不加载网络字体 */
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
