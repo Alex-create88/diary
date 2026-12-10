@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>心情日记</title>
+
+  <!-- PWA 清单与主题色 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+
+  <!-- 浏览器标签图标 -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+
+  <!-- iOS：添加到主屏幕后全屏独立运行 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="日记">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/record.css">
+  <link rel="stylesheet" href="css/stats.css">
+</head>
+<body>
+  <div id="app">
+    <main class="app-main">
+      <section id="page-record" class="page is-active">
+        <div id="record-view"></div>
+      </section>
+
+      <section id="page-stats" class="page">
+        <div id="stats-view"></div>
+      </section>
+    </main>
+
+    <nav class="tab-nav">
+      <button class="tab-btn is-active" data-tab="record">记录</button>
+      <button class="tab-btn" data-tab="stats">统计</button>
+    </nav>
+  </div>
+
+  <!-- 普通脚本按依赖顺序加载，兼容 file:// 双击打开 -->
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/constants.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/models/recordRepository.js"></script>
+  <script src="js/models/moodService.js"></script>
+  <script src="js/models/taskService.js"></script>
+  <script src="js/models/statsService.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/views/recordView.js"></script>
+  <script src="js/views/statsView.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+/* 基础重置与通用组件：卡片、按钮、输入、导航、权重类，各页面复用，不重复定义 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- 应用骨架 ---------- */
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--gap);
+  /* 手机端为底部固定导航预留空间 */
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+
+/* 手机端：底部 Tab，带 iPhone 安全区 */
+.tab-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 10;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 14px 0;
+  color: var(--text-sub);
+  font-size: 15px;
+}
+
+.tab-btn.is-active {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* 页面切换 */
+.page {
+  display: none;
+}
+
+.page.is-active {
+  display: block;
+}
+
+/* ---------- 通用卡片 ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: var(--gap);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--gap);
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: var(--gap-sm);
+}
+
+/* ---------- 通用按钮 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--white);
+  font-size: 14px;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.btn:hover {
+  background: var(--brand-deep);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-ghost {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.btn-ghost:hover {
+  background: var(--brand-softer);
+  color: var(--brand);
+}
+
+/* ---------- 表单控件 ---------- */
+.input,
+.textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface);
+  outline: none;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--brand);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+/* ---------- 任务重要性：JS 只挂类名，颜色集中在此 ---------- */
+.weight-high {
+  background: var(--weight-high-bg);
+  color: var(--weight-high-text);
+}
+
+.weight-mid {
+  background: var(--weight-mid-bg);
+  color: var(--weight-mid-text);
+}
+
+.weight-low {
+  background: var(--weight-low-bg);
+  color: var(--weight-low-text);
+}
+
+/* ---------- 桌面端：顶部导航 + 记录页双列 ---------- */
+@media (min-width: 641px) {
+  .tab-nav {
+    position: static;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    border-top: none;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab-btn {
+    padding: 16px 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .tab-btn.is-active {
+    border-bottom-color: var(--brand);
+  }
+
+  .app-main {
+    padding-bottom: var(--gap-lg);
+  }
+}
