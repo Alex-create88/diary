@@ -49,6 +49,17 @@ select {
   color: inherit;
 }
 
+/* 禁用双击缩放（iOS Safari 双击会放大页面），保留滚动与双指捏合；
+   覆盖原生控件、链接及带按钮语义的元素 */
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 /* ---------- 应用骨架 ---------- */
 #app {
   position: relative;
