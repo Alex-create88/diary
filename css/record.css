@@ -566,11 +566,31 @@
 .task-title {
   flex: 1;
   font-size: 14px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition), color var(--transition);
+}
+
+.task-title:hover {
+  background: var(--brand-softer);
 }
 
 .task-item.is-done .task-title {
   text-decoration: line-through;
   color: var(--text-faint);
+}
+
+.task-title-input {
+  flex: 1;
+  font-size: 14px;
+  padding: 6px 8px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text);
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .task-weight-select {

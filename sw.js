@@ -1,6 +1,6 @@
 /* Service Worker：预缓存应用外壳，部署到 https 后实现离线可打开；
    数据本身存于 localStorage，与网络无关。file:// 下不会注册本文件。 */
-var CACHE_NAME = 'diary-shell-v12';
+var CACHE_NAME = 'diary-shell-v13';
 
 var PRECACHE_URLS = [
   './',

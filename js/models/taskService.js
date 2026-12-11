@@ -48,6 +48,13 @@
     }
   }
 
+  function setTitle(tasks, id, title) {
+    var task = findTask(tasks, id);
+    if (task) {
+      task.title = String(title).trim();
+    }
+  }
+
   function totalWeight(tasks) {
     return tasks.reduce(function (sum, task) {
       return sum + task.weight;
@@ -82,6 +89,7 @@
     removeTask: removeTask,
     toggleTask: toggleTask,
     setWeight: setWeight,
+    setTitle: setTitle,
     completion: completion,
     weightClass: weightClass
   };

@@ -112,7 +112,8 @@
     return '<li class="task-item' + (task.done ? ' is-done' : '') + '">' +
       '<input type="checkbox" class="task-check" data-action="task-toggle" data-id="' +
         task.id + '"' + (task.done ? ' checked' : '') + '>' +
-      '<span class="task-title">' + U.escapeHtml(task.title) + '</span>' +
+      '<span class="task-title" data-action="task-edit" data-id="' + task.id +
+        '" role="button" tabindex="0" title="点击修改">' + U.escapeHtml(task.title) + '</span>' +
       '<select class="task-weight-select ' + Task.weightClass(task.weight) +
         '" data-action="task-weight" data-id="' + task.id + '">' +
         weightOptions(task.weight) + '</select>' +
@@ -360,6 +361,9 @@
         refreshRing();
         scheduleSave();
         break;
+      case 'task-edit':
+        startTaskEdit(actionEl.closest('.task-item'), data.id);
+        break;
       default:
         break;
     }
@@ -397,6 +401,48 @@
     refreshTaskList();
     refreshRing();
     scheduleSave();
+  }
+
+  /* 点击任务标题进入行内编辑：回车或失焦保存，Esc 取消；清空内容则恢复原标题 */
+  function startTaskEdit(li, id) {
+    var span = li.querySelector('.task-title');
+    if (!span || li.querySelector('.task-title-input')) {
+      return;
+    }
+    var original = span.textContent;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'task-title-input';
+    input.maxLength = C.LIMIT_TASK_TITLE;
+    input.value = original;
+    li.replaceChild(input, span);
+    input.focus();
+    input.select();
+
+    var finished = false;
+    function finish(save) {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      var next = input.value.trim();
+      if (save && next && next !== original) {
+        Task.setTitle(record.tasks, id, next);
+        scheduleSave();
+      }
+      refreshTaskList();
+    }
+    input.addEventListener('blur', function () { finish(true); });
+    input.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        finish(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        finish(false);
+      }
+    });
   }
 
   function handleChange(e) {
