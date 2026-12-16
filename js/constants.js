@@ -10,8 +10,9 @@
     KEY_RECORD_PREFIX: 'diary:record:',
     KEY_THEME: 'diary:theme',
 
-    /* 默认主题：对应主题预设 id，未设置主题时沿用 variables.css 的薰衣草 */
+    /* 默认主题：对应主题预设 id 与默认色相（薰衣草淡紫 268） */
     DEFAULT_THEME: 'lavender',
+    DEFAULT_THEME_HUE: 268,
 
     SCHEMA_VERSION: 1,
 

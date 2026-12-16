@@ -1,118 +1,295 @@
-/* 设计令牌：柔雾玻璃 + 低饱和氛围感的唯一入口，
-   配色、阴影、模糊、水晶球、动效集中管理，业务样式只引用不硬编码 */
+/* 设计令牌：基于 --theme-h（HSL 色相）驱动全站动态配色，
+   默认薰衣草淡紫（268），浅色/深色/中性模式均自动联动 */
 :root {
-  /* 基础色：暖调雾白，避免生硬纯黑 */
-  --bg: #f4f2f9;
+  /* 核心动态色相：默认薰衣草淡紫 */
+  --theme-h: 268;
+
+  /* 主题主色与柔和派生 */
+  --primary: hsl(var(--theme-h), 45%, 65%);
+  --primary-hover: hsl(var(--theme-h), 45%, 56%);
+  --primary-soft: hsla(var(--theme-h), 50%, 65%, 0.14);
+  --primary-softer: hsla(var(--theme-h), 45%, 65%, 0.08);
+  --primary-glow: hsla(var(--theme-h), 45%, 65%, 0.3);
+
+  /* 完成环渐变起止色 */
+  --ring-start: hsl(var(--theme-h), 50%, 72%);
+  --ring-end: hsl(calc(var(--theme-h) + 18), 46%, 56%);
+
+  /* 页面与两级卡片表面材质 */
+  --bg-page: hsl(var(--theme-h), 30%, 98%);
+  --bg-card: rgba(255, 255, 255, 0.85);
+  --bg-card-strong: rgba(255, 255, 255, 0.92);
   --surface: #ffffff;
-  --text: #2b2933;
-  --text-sub: #8a8794;
-  --text-faint: rgba(43, 41, 51, 0.6); /* 辅助小字，降到 60% 透明度 */
-  --border: #eceaf2;
+  --surface-inset: hsla(var(--theme-h), 36%, 62%, 0.055);
   --white: #ffffff;
-  --danger: #d97a85; /* 柔玫红，替代生硬警示色 */
+  --danger: #d97a85;
 
-  /* 品牌紫：低饱和柔紫，用于强调、水晶球、焦点 */
-  --brand: #9b8ad6;
-  --brand-deep: #8675c4;
-  --brand-soft: #e7e1f6;
-  --brand-softer: #f3f0fb;
-  --brand-glow: rgba(155, 138, 214, 0.35);
+  /* 文字：带极轻微同色调的深灰替代纯黑 */
+  --text: hsl(var(--theme-h), 18%, 22%);
+  --text-sub: hsl(var(--theme-h), 12%, 52%);
+  --text-faint: hsla(var(--theme-h), 18%, 22%, 0.52);
 
-  /* 毛玻璃：70% 通透 + 模糊 + 0.5px 半透明白边 */
-  --glass-bg: rgba(255, 255, 255, 0.7);
-  --glass-bg-strong: rgba(255, 255, 255, 0.82);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --glass-blur: blur(22px) saturate(150%);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  --glass-hairline: inset 0 0 0 0.5px rgba(255, 255, 255, 0.55);
-  --input-bg: rgba(255, 255, 255, 0.78);
+  /* 描边、高光与漫反射柔影 */
+  --border-soft: hsla(var(--theme-h), 30%, 60%, 0.16);
+  --shadow-soft: 0 8px 24px hsla(var(--theme-h), 35%, 45%, 0.075);
+  --card-top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --divider-fade: linear-gradient(
+    to bottom,
+    transparent,
+    hsla(var(--theme-h), 28%, 58%, 0.16) 20%,
+    hsla(var(--theme-h), 28%, 58%, 0.16) 80%,
+    transparent
+  );
+
+  /* 兼容原有令牌名，确保所有样式自动随 --theme-h 联动 */
+  --bg: var(--bg-page);
+  --border: var(--border-soft);
+  --brand: var(--primary);
+  --brand-deep: var(--primary-hover);
+  --brand-soft: var(--primary-soft);
+  --brand-softer: var(--primary-softer);
+  --brand-glow: var(--primary-glow);
+
+  /* 轻度毛玻璃与输入底色 */
+  --glass-bg: var(--bg-card);
+  --glass-bg-strong: var(--bg-card-strong);
+  --glass-border: var(--border-soft);
+  --glass-blur: blur(10px);
+  --glass-highlight: var(--card-top-highlight);
+  --glass-hairline: inset 0 0 0 0.5px hsla(var(--theme-h), 30%, 60%, 0.12);
+  --input-bg: rgba(255, 255, 255, 0.82);
+
   /* 日记书写区聚焦：柔和内发光，替代生硬边框 */
   --diary-focus:
-    inset 0 0 0 1px rgba(155, 138, 214, 0.35),
-    inset 0 2px 10px rgba(155, 138, 214, 0.12);
+    inset 0 0 0 1px hsla(var(--theme-h), 45%, 65%, 0.34),
+    inset 0 2px 12px hsla(var(--theme-h), 45%, 65%, 0.09);
 
-  /* 双层柔影：外层淡紫投影 + 内层微弱发光，无生硬边线 */
-  --shadow-sm: 0 2px 8px rgba(124, 108, 180, 0.08);
-  --shadow-card: 0 8px 24px rgba(124, 108, 180, 0.12),
-    0 2px 6px rgba(124, 108, 180, 0.06);
-  --shadow-lg: 0 16px 40px rgba(124, 108, 180, 0.18),
-    0 4px 10px rgba(124, 108, 180, 0.08);
-  --btn-shadow: 0 6px 16px rgba(155, 138, 214, 0.32);
+  /* 多层漫反射柔影 */
+  --shadow-sm: 0 2px 10px hsla(var(--theme-h), 35%, 45%, 0.055);
+  --shadow-card: var(--shadow-soft),
+    0 2px 6px hsla(var(--theme-h), 35%, 45%, 0.035);
+  --shadow-lg: 0 14px 34px hsla(var(--theme-h), 35%, 45%, 0.12),
+    0 4px 10px hsla(var(--theme-h), 35%, 45%, 0.05);
+  --shadow-dock: 0 10px 30px hsla(var(--theme-h), 35%, 40%, 0.14),
+    0 2px 8px hsla(var(--theme-h), 35%, 40%, 0.06);
+  --btn-shadow: 0 6px 16px hsla(var(--theme-h), 45%, 55%, 0.24);
+  --btn-shadow-hover: 0 8px 20px hsla(var(--theme-h), 45%, 55%, 0.34);
 
-  /* 垂直情绪滑块：弱化淡色轨道 + 玫瑰简图；轨道在白色衬底后方穿过，不与玫瑰直接重合 */
+  /* 垂直情绪滑块：弱化淡色轨道 + 玫瑰简图 */
   --slider-w: 6px;
-  --slider-track: #f2f1f6;
-  --slider-track-shadow: inset 0 1px 2px rgba(60, 55, 90, 0.06);
-  /* 轨道填充：半透明淡紫，刻意压低存在感，避免与黑色玫瑰叠色显脏 */
+  --slider-track: hsla(var(--theme-h), 24%, 72%, 0.26);
+  --slider-track-shadow: inset 0 1px 2px hsla(var(--theme-h), 25%, 35%, 0.06);
   --slider-fill: linear-gradient(to top,
-    rgba(155, 138, 214, 0.45), rgba(155, 138, 214, 0.26));
+    hsla(var(--theme-h), 45%, 65%, 0.5), hsla(var(--theme-h), 45%, 65%, 0.24));
   --thumb-size: 36px;
-  /* 玫瑰简图：黑色描边透明底，与品牌头部图标同源，路径相对本样式表 */
   --thumb-rose: url("../assets/rose-dark.png");
-  /* 玫瑰的白色圆形衬底：把轨道与玫瑰隔开，营造悬浮感 */
-  --thumb-base-bg: rgba(255, 255, 255, 0.72);
-  --thumb-base-border: rgba(255, 255, 255, 0.9);
-  /* 玫瑰边缘白光 + 衬底柔影，双重隔离 */
+  --thumb-base-bg: rgba(255, 255, 255, 0.82);
+  --thumb-base-border: rgba(255, 255, 255, 0.94);
   --thumb-shadow:
     drop-shadow(0 0 3px rgba(255, 255, 255, 0.95))
-    drop-shadow(0 3px 6px rgba(124, 108, 180, 0.22));
+    drop-shadow(0 3px 6px hsla(var(--theme-h), 35%, 45%, 0.18));
   --thumb-shadow-active:
     drop-shadow(0 0 4px rgba(255, 255, 255, 0.95))
-    drop-shadow(0 3px 6px rgba(124, 108, 180, 0.22))
-    drop-shadow(0 0 10px rgba(155, 138, 214, 0.5));
+    drop-shadow(0 3px 6px hsla(var(--theme-h), 35%, 45%, 0.2))
+    drop-shadow(0 0 10px hsla(var(--theme-h), 45%, 65%, 0.45));
 
-  /* 任务重要性：高淡紫 / 中淡绿 / 低淡蓝，统一低饱和 */
-  --weight-high-bg: #ece6f8;
-  --weight-high-text: #8675c4;
-  --weight-mid-bg: #e4f2e9;
-  --weight-mid-text: #5d9b75;
-  --weight-low-bg: #e6eef8;
-  --weight-low-text: #6a8db8;
+  /* 任务重要性：高跟随主色 / 中淡绿 / 低淡蓝，统一低饱和 */
+  --weight-high-bg: var(--primary-soft);
+  --weight-high-text: var(--primary-hover);
+  --weight-mid-bg: #e6f3eb;
+  --weight-mid-text: #5a9470;
+  --weight-low-bg: #e8eff8;
+  --weight-low-text: #6586b0;
 
-  /* 热力图档位：0 无记录，1~3 记录完整度 */
-  --heat-0: #f1eff5;
-  --heat-1: #e2dcf2;
-  --heat-2: #c2b3e6;
-  --heat-3: #9b8ad6;
+  /* 热力图档位：0 无记录，1~3 随 --theme-h 渐变加深 */
+  --heat-0: hsla(var(--theme-h), 20%, 60%, 0.09);
+  --heat-1: hsla(var(--theme-h), 45%, 65%, 0.26);
+  --heat-2: hsla(var(--theme-h), 45%, 65%, 0.56);
+  --heat-3: var(--primary);
 
-  /* 折线图区域填充：浅色模式用深色低透明，深色模式在主题服务中覆盖为浅色低透明 */
-  --chart-fill: rgba(43, 41, 51, 0.08);
+  /* 图表配色令牌：稀疏网格 + 柔和渐变 */
+  --chart-grid: hsla(var(--theme-h), 25%, 55%, 0.1);
+  --chart-fill: hsla(var(--theme-h), 50%, 65%, 0.16);
+  --chart-fill-start: hsla(var(--theme-h), 50%, 65%, 0.26);
+  --chart-fill-end: hsla(var(--theme-h), 50%, 65%, 0);
+  --chart-bar: hsla(var(--theme-h), 45%, 65%, 0.85);
+  --chart-bar-start: hsla(var(--theme-h), 46%, 63%, 0.9);
+  --chart-bar-end: hsla(var(--theme-h), 46%, 68%, 0.34);
+  --chart-bar-hover: var(--primary-hover);
 
-  /* 形状：大圆角，营造柔和呼吸感 */
+  /* 形状：统一柔和圆角（卡片 16px–18px） */
   --radius-sm: 12px;
   --radius-md: 16px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
-  /* 间距 */
+  /* 间距：舒展留白，增强呼吸感 */
   --gap-xs: 6px;
-  --gap-sm: 10px;
-  --gap: 16px;
-  --gap-lg: 24px;
+  --gap-sm: 12px;
+  --gap: 20px;
+  --gap-lg: 28px;
+  --card-pad: 22px;
 
-  /* 动效：标准缓动 + 弹动曲线，时长克制在 0.2s 档 */
-  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-bounce: 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-  --transition-slow: 0.4s ease;
+  /* 动效：平滑克制 */
+  --transition: 0.2s ease;
+  --transition-bounce: 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+  --transition-slow: 0.35s ease;
 
-  /* 柔焦背景：淡紫到奶白的柔缓径向渐变，多光斑供玻璃透出 */
+  /* 柔焦背景：极淡同色系基底 + 邻近色柔光斑 */
   --bg-base: radial-gradient(120% 90% at 15% 0%,
-    #efe9fb 0%, #f7f4fd 42%, #fbf9fe 100%);
+    hsl(var(--theme-h), 40%, 95%) 0%,
+    var(--bg-page) 48%,
+    hsl(var(--theme-h), 22%, 99%) 100%);
   --glow-1: radial-gradient(480px circle at 8% 12%,
-    rgba(155, 138, 214, 0.18), transparent 60%);
+    hsla(var(--theme-h), 48%, 68%, 0.16), transparent 60%);
   --glow-2: radial-gradient(520px circle at 95% 8%,
-    rgba(224, 178, 200, 0.18), transparent 58%);
+    hsla(calc(var(--theme-h) + 36), 42%, 74%, 0.14), transparent 58%);
   --glow-3: radial-gradient(560px circle at 50% 100%,
-    rgba(168, 190, 230, 0.16), transparent 60%);
+    hsla(calc(var(--theme-h) - 36), 42%, 74%, 0.13), transparent 60%);
 
   /* 聚焦光晕 */
-  --focus-ring: 0 0 0 3px rgba(155, 138, 214, 0.2);
+  --focus-ring: 0 0 0 3px hsla(var(--theme-h), 50%, 65%, 0.22);
 
-  /* 触摸设备输入安全字号：iOS Safari 对小于 16px 的输入框聚焦时会自动放大页面，
-     各输入控件在触摸媒体查询中统一引用该变量，桌面端保持各自设计字号 */
+  /* 触摸设备输入安全字号：避免 iOS Safari 聚焦自动放大页面 */
   --touch-input-font: 16px;
 
-  /* 系统圆润无衬线字体栈，不加载网络字体 */
+  /* 系统圆润无衬线字体栈 */
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* 中性高级灰预设：降低饱和度，仍保持同色系柔和质感 */
+:root[data-theme="muted"] {
+  --primary: hsl(var(--theme-h), 12%, 58%);
+  --primary-hover: hsl(var(--theme-h), 14%, 48%);
+  --primary-soft: hsla(var(--theme-h), 14%, 58%, 0.14);
+  --primary-softer: hsla(var(--theme-h), 12%, 58%, 0.08);
+  --primary-glow: hsla(var(--theme-h), 14%, 58%, 0.26);
+  --ring-start: hsl(var(--theme-h), 14%, 66%);
+  --ring-end: hsl(var(--theme-h), 14%, 48%);
+
+  --bg-page: hsl(var(--theme-h), 10%, 97%);
+  --surface-inset: hsla(var(--theme-h), 12%, 55%, 0.055);
+  --border-soft: hsla(var(--theme-h), 12%, 55%, 0.16);
+  --shadow-soft: 0 8px 24px hsla(var(--theme-h), 12%, 40%, 0.075);
+
+  --heat-0: hsla(var(--theme-h), 10%, 58%, 0.09);
+  --heat-1: hsla(var(--theme-h), 14%, 58%, 0.26);
+  --heat-2: hsla(var(--theme-h), 14%, 58%, 0.56);
+  --heat-3: var(--primary);
+
+  --chart-grid: hsla(var(--theme-h), 12%, 55%, 0.1);
+  --chart-fill: hsla(var(--theme-h), 14%, 58%, 0.16);
+  --chart-fill-start: hsla(var(--theme-h), 14%, 58%, 0.24);
+  --chart-fill-end: hsla(var(--theme-h), 14%, 58%, 0);
+  --chart-bar: hsla(var(--theme-h), 14%, 58%, 0.85);
+  --chart-bar-start: hsla(var(--theme-h), 14%, 56%, 0.88);
+  --chart-bar-end: hsla(var(--theme-h), 14%, 64%, 0.34);
+
+  --bg-base: radial-gradient(120% 90% at 15% 0%,
+    hsl(var(--theme-h), 12%, 94%) 0%,
+    var(--bg-page) 48%,
+    hsl(var(--theme-h), 8%, 99%) 100%);
+  --glow-1: radial-gradient(480px circle at 8% 12%,
+    hsla(var(--theme-h), 14%, 64%, 0.14), transparent 60%);
+  --glow-2: radial-gradient(520px circle at 95% 8%,
+    hsla(var(--theme-h), 10%, 70%, 0.12), transparent 58%);
+  --glow-3: radial-gradient(560px circle at 50% 100%,
+    hsla(var(--theme-h), 10%, 66%, 0.12), transparent 60%);
+}
+
+/* 暗色模式：暗夜磨砂玻璃质感，背景、卡片、顶沿高光、强调色均随 --theme-h 联动 */
+:root[data-theme="dark"] {
+  --primary: hsl(var(--theme-h), 46%, 66%);
+  --primary-hover: hsl(var(--theme-h), 50%, 73%);
+  --primary-soft: hsla(var(--theme-h), 50%, 68%, 0.18);
+  --primary-softer: hsla(var(--theme-h), 40%, 65%, 0.11);
+  --primary-glow: hsla(var(--theme-h), 50%, 68%, 0.34);
+  --ring-start: hsl(var(--theme-h), 55%, 76%);
+  --ring-end: hsl(calc(var(--theme-h) + 18), 48%, 58%);
+
+  --bg-page: hsl(var(--theme-h), 18%, 11%);
+  --bg-card: hsla(var(--theme-h), 18%, 17%, 0.78);
+  --bg-card-strong: hsla(var(--theme-h), 18%, 21%, 0.88);
+  --surface: hsl(var(--theme-h), 16%, 16%);
+  --surface-inset: hsla(var(--theme-h), 22%, 8%, 0.34);
+
+  --text: hsl(var(--theme-h), 18%, 93%);
+  --text-sub: hsl(var(--theme-h), 12%, 69%);
+  --text-faint: hsla(var(--theme-h), 18%, 92%, 0.54);
+
+  --border-soft: hsla(var(--theme-h), 30%, 74%, 0.15);
+  --card-top-highlight: inset 0 1px 0 hsla(var(--theme-h), 30%, 96%, 0.13);
+  --glass-hairline: inset 0 0 0 0.5px hsla(var(--theme-h), 30%, 78%, 0.12);
+  --input-bg: hsla(var(--theme-h), 18%, 22%, 0.82);
+  --divider-fade: linear-gradient(
+    to bottom,
+    transparent,
+    hsla(var(--theme-h), 28%, 74%, 0.16) 20%,
+    hsla(var(--theme-h), 28%, 74%, 0.16) 80%,
+    transparent
+  );
+
+  --diary-focus:
+    inset 0 0 0 1px hsla(var(--theme-h), 48%, 68%, 0.38),
+    inset 0 2px 12px hsla(var(--theme-h), 48%, 68%, 0.14);
+
+  --shadow-soft: 0 8px 24px hsla(var(--theme-h), 30%, 4%, 0.38);
+  --shadow-sm: 0 2px 10px hsla(var(--theme-h), 30%, 4%, 0.28);
+  --shadow-card: var(--shadow-soft),
+    0 2px 6px hsla(var(--theme-h), 30%, 4%, 0.22);
+  --shadow-lg: 0 16px 40px hsla(var(--theme-h), 30%, 4%, 0.5),
+    0 4px 12px hsla(var(--theme-h), 30%, 4%, 0.28);
+  --shadow-dock: 0 12px 32px hsla(var(--theme-h), 35%, 3%, 0.52),
+    0 2px 10px hsla(var(--theme-h), 35%, 3%, 0.3);
+  --btn-shadow: 0 6px 16px hsla(var(--theme-h), 45%, 8%, 0.42);
+  --btn-shadow-hover: 0 8px 22px hsla(var(--theme-h), 45%, 8%, 0.52);
+
+  --slider-track: hsla(var(--theme-h), 18%, 75%, 0.16);
+  --slider-track-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+  --slider-fill: linear-gradient(to top,
+    hsla(var(--theme-h), 48%, 68%, 0.56), hsla(var(--theme-h), 48%, 68%, 0.26));
+  --thumb-base-bg: hsla(var(--theme-h), 18%, 90%, 0.88);
+  --thumb-base-border: rgba(255, 255, 255, 0.74);
+  --thumb-shadow:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.65))
+    drop-shadow(0 3px 8px hsla(var(--theme-h), 35%, 5%, 0.45));
+  --thumb-shadow-active:
+    drop-shadow(0 0 3px rgba(255, 255, 255, 0.75))
+    drop-shadow(0 3px 8px hsla(var(--theme-h), 35%, 5%, 0.45))
+    drop-shadow(0 0 10px hsla(var(--theme-h), 50%, 68%, 0.55));
+
+  --weight-high-bg: hsla(var(--theme-h), 48%, 68%, 0.2);
+  --weight-high-text: hsl(var(--theme-h), 55%, 78%);
+  --weight-mid-bg: rgba(93, 155, 117, 0.2);
+  --weight-mid-text: #8ad0a4;
+  --weight-low-bg: rgba(106, 141, 184, 0.2);
+  --weight-low-text: #94b8e2;
+
+  --heat-0: hsla(var(--theme-h), 18%, 65%, 0.12);
+  --heat-1: hsla(var(--theme-h), 48%, 68%, 0.28);
+  --heat-2: hsla(var(--theme-h), 48%, 68%, 0.56);
+  --heat-3: var(--primary);
+
+  --chart-grid: hsla(var(--theme-h), 25%, 75%, 0.09);
+  --chart-fill: hsla(var(--theme-h), 50%, 68%, 0.22);
+  --chart-fill-start: hsla(var(--theme-h), 50%, 68%, 0.3);
+  --chart-fill-end: hsla(var(--theme-h), 50%, 68%, 0);
+  --chart-bar: hsla(var(--theme-h), 48%, 68%, 0.85);
+  --chart-bar-start: hsla(var(--theme-h), 50%, 70%, 0.9);
+  --chart-bar-end: hsla(var(--theme-h), 50%, 66%, 0.3);
+  --chart-bar-hover: var(--primary-hover);
+
+  --focus-ring: 0 0 0 3px hsla(var(--theme-h), 50%, 68%, 0.26);
+
+  --bg-base: radial-gradient(120% 90% at 15% 0%,
+    hsl(var(--theme-h), 22%, 16%) 0%,
+    var(--bg-page) 48%,
+    hsl(var(--theme-h), 16%, 9%) 100%);
+  --glow-1: radial-gradient(480px circle at 8% 12%,
+    hsla(var(--theme-h), 50%, 58%, 0.2), transparent 60%);
+  --glow-2: radial-gradient(520px circle at 95% 8%,
+    hsla(calc(var(--theme-h) + 36), 44%, 56%, 0.14), transparent 58%);
+  --glow-3: radial-gradient(560px circle at 50% 100%,
+    hsla(calc(var(--theme-h) - 36), 44%, 56%, 0.14), transparent 60%);
 }

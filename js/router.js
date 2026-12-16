@@ -16,9 +16,11 @@
       page.classList.toggle('is-active', page.id === 'page-' + name);
     });
 
-    /* 进入统计页时重新查询，避免展示页面初始化时的旧数据 */
+    /* 进入统计页时重新查询，切回记录页时重算自适应文本框高度 */
     if (name === 'stats' && global.Diary.StatsView) {
       global.Diary.StatsView.refresh();
+    } else if (name === 'record' && global.Diary.RecordView && global.Diary.RecordView.resizeTextareas) {
+      global.Diary.RecordView.resizeTextareas();
     }
   }
 

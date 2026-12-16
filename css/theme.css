@@ -14,11 +14,11 @@
   pointer-events: auto;
 }
 
-/* 遮罩：压暗 + 轻微模糊，聚焦面板 */
+/* 遮罩：柔和压暗，随主题色微调 */
 .theme-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(35, 31, 48, 0.32);
+  background: hsla(var(--theme-h), 22%, 14%, 0.3);
   opacity: 0;
   transition: opacity var(--transition-slow);
 }
@@ -27,7 +27,7 @@
   opacity: 1;
 }
 
-/* 面板卡片：毛玻璃居中，自底部上浮 */
+/* 面板卡片：微玻璃大圆角，居中浮现 */
 .theme-panel {
   position: absolute;
   left: 50%;
@@ -36,15 +36,15 @@
   max-width: 420px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
-  padding: var(--gap);
+  padding: var(--card-pad);
   border-radius: var(--radius-lg);
-  background: var(--glass-bg-strong);
+  background: var(--bg-card-strong);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  border: 0.5px solid var(--glass-border);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-lg), var(--glass-highlight);
   opacity: 0;
-  transform: translate(-50%, calc(-50% + 18px)) scale(0.98);
+  transform: translate(-50%, calc(-50% + 16px)) scale(0.98);
   transition: opacity var(--transition-slow), transform var(--transition-slow);
 }
 
@@ -63,21 +63,26 @@
 .theme-panel-title {
   font-size: 16px;
   font-weight: 600;
+  color: var(--text);
 }
 
 .theme-x {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   font-size: 18px;
   line-height: 1;
   color: var(--text-sub);
-  transition: background var(--transition), color var(--transition);
+  transition: all var(--transition);
 }
 
 .theme-x:hover {
-  background: var(--brand-softer);
-  color: var(--brand-deep);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.theme-x:active {
+  transform: scale(0.97);
 }
 
 /* ---------- 分组 ---------- */
@@ -89,7 +94,7 @@
   display: block;
   font-size: 12px;
   color: var(--text-faint);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .theme-dots {
@@ -105,92 +110,199 @@
   align-items: center;
   gap: 6px;
   background: none;
-  width: 44px;
+  width: 46px;
+  transition: all var(--transition);
 }
 
 .theme-dot::before {
   content: '';
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--dot);
   border: 2px solid transparent;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4),
-    0 2px 6px rgba(60, 55, 90, 0.18);
-  transition: transform var(--transition-bounce), border-color var(--transition);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.42),
+    0 3px 8px hsla(var(--theme-h), 28%, 35%, 0.16);
+  transition: all var(--transition);
 }
 
 .theme-dot:hover::before {
-  transform: scale(1.12);
+  transform: scale(1.1);
 }
 
-/* 选中：白圈描边 + 对勾感放大 */
+.theme-dot:active {
+  transform: scale(0.97);
+}
+
+/* 选中：白圈描边 + 主色外环 */
 .theme-dot.is-active::before {
   border-color: var(--surface);
-  outline: 2px solid var(--brand);
-  transform: scale(1.08);
+  outline: 2px solid var(--primary);
+  transform: scale(1.06);
 }
 
 .theme-dot-name {
   font-size: 11px;
   color: var(--text-sub);
+  transition: color var(--transition);
 }
 
 .theme-dot.is-active .theme-dot-name {
-  color: var(--brand-deep);
+  color: var(--primary-hover);
   font-weight: 600;
 }
 
-/* ---------- 自定义取色器 ---------- */
-.theme-color-field {
+/* ---------- 无极色相调节滑块 ---------- */
+.theme-hue-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  cursor: pointer;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
 
-.theme-color-field input[type="color"] {
+.theme-hue-head .theme-group-label {
+  margin-bottom: 0;
+}
+
+.theme-hue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  transition: all var(--transition);
+}
+
+.theme-hue-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
+.theme-hue-box {
+  padding: 6px 2px 2px;
+}
+
+/* 低饱和度莫兰迪彩虹渐变轨道 */
+.theme-hue-slider {
   -webkit-appearance: none;
   appearance: none;
-  width: 46px;
-  height: 36px;
-  padding: 0;
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  outline: none;
   cursor: pointer;
+  background: linear-gradient(
+    to right,
+    hsl(0, 44%, 68%) 0%,
+    hsl(36, 44%, 68%) 10%,
+    hsl(72, 38%, 67%) 20%,
+    hsl(120, 34%, 65%) 33%,
+    hsl(170, 38%, 64%) 47%,
+    hsl(210, 44%, 67%) 58%,
+    hsl(268, 45%, 67%) 74%,
+    hsl(315, 42%, 68%) 88%,
+    hsl(360, 44%, 68%) 100%
+  );
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.08),
+    0 0 0 1px var(--border-soft);
+  transition: box-shadow var(--transition);
 }
 
-.theme-color-field input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 4px;
+.theme-hue-slider:focus-visible {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.08),
+    var(--focus-ring);
 }
 
-.theme-color-field input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 8px;
+/* WebKit 滑块圆点：白环 + 主色芯 + 柔和漫反射阴影 */
+.theme-hue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--white);
+  box-shadow:
+    0 2px 8px hsla(var(--theme-h), 35%, 30%, 0.28),
+    0 0 0 1px hsla(var(--theme-h), 30%, 50%, 0.14);
+  cursor: grab;
+  transition: transform var(--transition), box-shadow var(--transition);
 }
 
-.theme-color-field span {
-  font-size: 12px;
-  color: var(--text-sub);
+.theme-hue-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow:
+    0 4px 12px hsla(var(--theme-h), 40%, 35%, 0.34),
+    0 0 0 2px var(--primary-soft);
+}
+
+.theme-hue-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.04);
+  box-shadow:
+    0 3px 10px hsla(var(--theme-h), 45%, 35%, 0.36),
+    0 0 0 4px var(--primary-soft);
+}
+
+/* Firefox 滑块圆点 */
+.theme-hue-slider::-moz-range-track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.theme-hue-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--white);
+  box-shadow:
+    0 2px 8px hsla(var(--theme-h), 35%, 30%, 0.28),
+    0 0 0 1px hsla(var(--theme-h), 30%, 50%, 0.14);
+  cursor: grab;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.theme-hue-slider::-moz-range-thumb:hover {
+  transform: scale(1.1);
+}
+
+.theme-hue-slider:active::-moz-range-thumb {
+  cursor: grabbing;
+  transform: scale(1.04);
 }
 
 /* ---------- 恢复默认 ---------- */
 .theme-reset {
   width: 100%;
   margin-top: var(--gap);
-  padding: 9px;
+  padding: 10px 14px;
   border-radius: var(--radius-pill);
-  border: 0.5px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  background: var(--primary-softer);
   font-size: 13px;
   color: var(--text-sub);
-  transition: border-color var(--transition), color var(--transition);
+  transition: all var(--transition);
 }
 
 .theme-reset:hover {
-  border-color: var(--brand);
-  color: var(--brand-deep);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.theme-reset:active {
+  transform: scale(0.97);
 }
 
 /* ---------- 窄屏：面板贴近底部，更像底部抽屉 ---------- */

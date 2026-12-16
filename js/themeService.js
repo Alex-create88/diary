@@ -1,225 +1,259 @@
-/* 主题服务：预设主题 + 自定义主色。
-   颜色工具基于一个主色自动派生深/浅/光晕/渐变等全套令牌，
-   选择持久化到 localStorage，启动时尽早应用以避免闪烁；
-   面板 DOM 与事件自管理，业务视图只需在顶部放一个入口按钮。 */
+/* 主题服务：基于 HSL 色相（--theme-h）的动态主题系统。
+   默认薰衣草淡紫（268），支持预设快速切换与 0–360° 无极调色，
+   暗色/中性模式同样随 --theme-h 自动联动；
+   色相与模式持久化到 localStorage，启动时在首次绘制前生效以避免闪烁。 */
 (function (global) {
   'use strict';
 
   global.Diary = global.Diary || {};
   var C = global.Diary.Constants;
 
+  var DEFAULT_HUE = C.DEFAULT_THEME_HUE || 268;
+  var THEME_GROUPS = ['冷色', '暖色', '中性'];
+
+  var PRESETS = [
+    { id: 'lavender', name: '薰衣草', group: '冷色', hue: 268, mode: 'light' },
+    { id: 'rose', name: '玫瑰粉', group: '冷色', hue: 342, mode: 'light' },
+    { id: 'sky', name: '天空蓝', group: '冷色', hue: 212, mode: 'light' },
+    { id: 'mint', name: '薄荷绿', group: '暖色', hue: 152, mode: 'light' },
+    { id: 'orange', name: '奶油橙', group: '暖色', hue: 28, mode: 'light' },
+    { id: 'peach', name: '蜜桃', group: '暖色', hue: 11, mode: 'light' },
+    { id: 'gray', name: '高级灰', group: '中性', hue: 258, mode: 'muted' },
+    { id: 'dark', name: '暗夜黑', group: '中性', hue: 268, mode: 'dark' }
+  ];
+
   /* ---------- 颜色工具：纯函数 ---------- */
 
-  function hexToRgb(hex) {
+  function normalizeHue(value) {
+    var n = Number(value);
+    if (!isFinite(n)) {
+      return DEFAULT_HUE;
+    }
+    return Math.max(0, Math.min(360, Math.round(n)));
+  }
+
+  /* 兼容旧版 custom:#hex 持久化：将 hex 转换为 0–360 色相 */
+  function hexToHue(hex) {
     var h = String(hex).trim().replace('#', '');
     if (h.length === 3) {
       h = h.split('').map(function (ch) { return ch + ch; }).join('');
     }
-    return {
-      r: parseInt(h.slice(0, 2), 16),
-      g: parseInt(h.slice(2, 4), 16),
-      b: parseInt(h.slice(4, 6), 16)
-    };
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) {
+      return null;
+    }
+    var r = parseInt(h.slice(0, 2), 16) / 255;
+    var g = parseInt(h.slice(2, 4), 16) / 255;
+    var b = parseInt(h.slice(4, 6), 16) / 255;
+    var max = Math.max(r, g, b);
+    var min = Math.min(r, g, b);
+    var d = max - min;
+    if (d === 0) {
+      return DEFAULT_HUE;
+    }
+    var hue;
+    if (max === r) {
+      hue = ((g - b) / d) % 6;
+    } else if (max === g) {
+      hue = (b - r) / d + 2;
+    } else {
+      hue = (r - g) / d + 4;
+    }
+    hue = Math.round(hue * 60);
+    return hue < 0 ? hue + 360 : hue;
   }
 
-  function byteToHex(n) {
-    var v = Math.max(0, Math.min(255, Math.round(n)));
-    var s = v.toString(16);
-    return v < 16 ? '0' + s : s;
+  function hslToHex(h, s, l) {
+    var sNorm = s / 100;
+    var lNorm = l / 100;
+    var c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
+    var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    var m = lNorm - c / 2;
+    var r = 0;
+    var g = 0;
+    var b = 0;
+    if (h < 60) {
+      r = c; g = x; b = 0;
+    } else if (h < 120) {
+      r = x; g = c; b = 0;
+    } else if (h < 180) {
+      r = 0; g = c; b = x;
+    } else if (h < 240) {
+      r = 0; g = x; b = c;
+    } else if (h < 300) {
+      r = x; g = 0; b = c;
+    } else {
+      r = c; g = 0; b = x;
+    }
+    function toHex(v) {
+      var n = Math.max(0, Math.min(255, Math.round((v + m) * 255)));
+      return n < 16 ? '0' + n.toString(16) : n.toString(16);
+    }
+    return '#' + toHex(r) + toHex(g) + toHex(b);
   }
 
-  function rgbToHex(r, g, b) {
-    return '#' + byteToHex(r) + byteToHex(g) + byteToHex(b);
+  function presetDotColor(preset) {
+    if (preset.mode === 'dark') {
+      return 'linear-gradient(135deg, hsl(' + preset.hue + ', 22%, 22%) 50%, hsl(' +
+        preset.hue + ', 48%, 68%) 50%)';
+    }
+    if (preset.mode === 'muted') {
+      return 'hsl(' + preset.hue + ', 12%, 58%)';
+    }
+    return 'hsl(' + preset.hue + ', 45%, 65%)';
   }
 
-  /* 两色混合：weight 为偏向 hexB 的比例（0=全 A，1=全 B） */
-  function mix(hexA, hexB, weight) {
-    var a = hexToRgb(hexA);
-    var b = hexToRgb(hexB);
-    return rgbToHex(
-      a.r + (b.r - a.r) * weight,
-      a.g + (b.g - a.g) * weight,
-      a.b + (b.b - a.b) * weight
-    );
-  }
+  /* ---------- 状态管理与持久化 ---------- */
 
-  /* 给不透明 hex 加透明度，返回 rgba 字符串 */
-  function withAlpha(hex, alpha) {
-    var c = hexToRgb(hex);
-    return 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + alpha + ')';
-  }
-
-  function isValidHex(value) {
-    return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value);
-  }
-
-  /* ---------- 主题预设 ---------- */
-
-  var THEME_GROUPS = ['冷色', '暖色', '中性'];
-
-  var PRESETS = [
-    { id: 'lavender', name: '薰衣草', group: '冷色', brand: '#9b8ad6' },
-    { id: 'rose', name: '玫瑰粉', group: '冷色', brand: '#dd8aa3' },
-    { id: 'sky', name: '天空蓝', group: '冷色', brand: '#7fa6d4' },
-    { id: 'mint', name: '薄荷绿', group: '暖色', brand: '#79c2a0' },
-    { id: 'orange', name: '奶油橙', group: '暖色', brand: '#dd9a5e' },
-    { id: 'peach', name: '蜜桃', group: '暖色', brand: '#e4917f' },
-    { id: 'gray', name: '高级灰', group: '中性', brand: '#94909e' },
-    { id: 'dark', name: '暗夜黑', group: '中性', brand: '#8f7fd6', dark: true }
-  ];
-
-  /* ---------- 令牌派生：一个主色 -> 全套品牌变量 ---------- */
-
-  function deriveTokens(brand) {
-    var deep = mix(brand, '#000000', 0.14);
-    var soft = mix(brand, '#ffffff', 0.82);
-    var softer = mix(brand, '#ffffff', 0.92);
-    var thumbShadow =
-      'drop-shadow(0 0 3px rgba(255, 255, 255, 0.95)) ' +
-      'drop-shadow(0 3px 6px ' + withAlpha(brand, 0.22) + ')';
-
-    var t = {};
-    t['--brand'] = brand;
-    t['--brand-deep'] = deep;
-    t['--brand-soft'] = soft;
-    t['--brand-softer'] = softer;
-    t['--brand-glow'] = withAlpha(brand, 0.35);
-    t['--diary-focus'] =
-      'inset 0 0 0 1px ' + withAlpha(brand, 0.35) + ', ' +
-      'inset 0 2px 10px ' + withAlpha(brand, 0.12);
-    t['--btn-shadow'] = '0 6px 16px ' + withAlpha(brand, 0.32);
-    t['--slider-fill'] =
-      'linear-gradient(to top, ' + withAlpha(brand, 0.45) + ', ' +
-      withAlpha(brand, 0.26) + ')';
-    t['--focus-ring'] = '0 0 0 3px ' + withAlpha(brand, 0.2);
-    t['--thumb-shadow'] = thumbShadow;
-    t['--thumb-shadow-active'] =
-      thumbShadow + ' drop-shadow(0 0 10px ' + withAlpha(brand, 0.5) + ')';
-    t['--heat-1'] = mix(brand, '#ffffff', 0.85);
-    t['--heat-2'] = mix(brand, '#ffffff', 0.55);
-    t['--heat-3'] = brand;
-    t['--bg-base'] =
-      'radial-gradient(120% 90% at 15% 0%, ' + mix(brand, '#ffffff', 0.9) +
-      ' 0%, ' + mix(brand, '#ffffff', 0.96) + ' 42%, #fbf9fe 100%)';
-    t['--glow-1'] =
-      'radial-gradient(480px circle at 8% 12%, ' + withAlpha(brand, 0.18) +
-      ', transparent 60%)';
-    return t;
-  }
-
-  /* ---------- 深色模式：覆盖基础/玻璃/文字令牌 ---------- */
-
-  function darkOverrides(brand) {
-    var t = {};
-    t['--bg'] = '#1a1820';
-    t['--surface'] = '#23202b';
-    t['--text'] = '#e9e6f0';
-    t['--text-sub'] = '#a5a0b4';
-    t['--text-faint'] = 'rgba(233, 230, 240, 0.55)';
-    t['--border'] = '#353140';
-    t['--glass-bg'] = 'rgba(40, 36, 52, 0.66)';
-    t['--glass-bg-strong'] = 'rgba(48, 44, 62, 0.84)';
-    t['--glass-border'] = 'rgba(255, 255, 255, 0.12)';
-    t['--input-bg'] = '#2c2838';
-    t['--chart-fill'] = 'rgba(233, 230, 240, 0.12)';
-    t['--heat-0'] = '#2c2838';
-    /* 深色下书写/鼓励卡用深底，保证浅字可读 */
-    t['--brand-soft'] = '#2e2a3c';
-    t['--brand-softer'] = '#272433';
-    t['--bg-base'] =
-      'radial-gradient(120% 90% at 15% 0%, #241f33 0%, #1b1926 45%, #16141d 100%)';
-    t['--glow-1'] =
-      'radial-gradient(480px circle at 8% 12%, ' + withAlpha(brand, 0.22) +
-      ', transparent 60%)';
-    t['--glow-2'] =
-      'radial-gradient(520px circle at 95% 8%, rgba(224, 150, 180, 0.14), transparent 58%)';
-    t['--glow-3'] =
-      'radial-gradient(560px circle at 50% 100%, rgba(140, 160, 210, 0.14), transparent 60%)';
-    return t;
-  }
-
-  /* ---------- 应用与持久化 ---------- */
-
-  var currentSelection = null;
+  var currentHue = DEFAULT_HUE;
+  var currentMode = 'light';
+  var currentPreset = C.DEFAULT_THEME;
   var panelWrap = null;
 
-  function findPreset(selection) {
-    var id = String(selection).replace(/^custom:/, '');
+  function findPreset(id) {
     return PRESETS.find(function (p) { return p.id === id; }) || null;
   }
 
-  function setThemeColor(content) {
+  function updateMetaThemeColor(hue, mode) {
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.content = content;
+    if (!meta) {
+      return;
     }
-  }
-
-  function applyTokens(tokens) {
-    var root = document.documentElement;
-    Object.keys(tokens).forEach(function (key) {
-      root.style.setProperty(key, tokens[key]);
-    });
-  }
-
-  /* selection：预设 id，或 'custom:#hex' */
-  function applyTheme(selection) {
-    var preset = findPreset(selection);
-    var brand;
-    var tokens;
-
-    if (preset) {
-      brand = preset.brand;
-      tokens = deriveTokens(brand);
-      if (preset.dark) {
-        var over = darkOverrides(brand);
-        Object.keys(over).forEach(function (k) { tokens[k] = over[k]; });
-      }
-      currentSelection = preset.id;
+    if (mode === 'dark') {
+      meta.content = hslToHex(hue, 18, 11);
+    } else if (mode === 'muted') {
+      meta.content = hslToHex(hue, 10, 97);
     } else {
-      var hex = String(selection).replace(/^custom:/, '');
-      if (!isValidHex(hex)) {
-        return;
-      }
-      brand = hex;
-      tokens = deriveTokens(hex);
-      currentSelection = 'custom:' + hex.toLowerCase();
+      meta.content = hslToHex(hue, 30, 98);
+    }
+  }
+
+  function notifyThemeChanged() {
+    var detail = {
+      hue: currentHue,
+      mode: currentMode,
+      preset: currentPreset
+    };
+    if (typeof global.CustomEvent === 'function') {
+      global.dispatchEvent(new global.CustomEvent('diary:theme-changed', { detail: detail }));
+    } else {
+      global.dispatchEvent(new Event('diary:theme-changed'));
+    }
+  }
+
+  function persistState() {
+    try {
+      localStorage.setItem(C.KEY_THEME, JSON.stringify({
+        hue: currentHue,
+        mode: currentMode,
+        preset: currentPreset
+      }));
+    } catch (e) { /* 隐私模式等场景忽略持久化失败 */ }
+  }
+
+  function applyState(hue, mode, presetId, shouldPersist) {
+    var root = document.documentElement;
+    currentHue = normalizeHue(hue);
+    currentMode = (mode === 'dark' || mode === 'muted') ? mode : 'light';
+    currentPreset = presetId || null;
+
+    root.style.setProperty('--theme-h', String(currentHue));
+    if (currentMode === 'light') {
+      root.removeAttribute('data-theme');
+    } else {
+      root.setAttribute('data-theme', currentMode);
     }
 
-    applyTokens(tokens);
-    setThemeColor(preset && preset.dark ? '#1a1820' : '#f4f2f9');
+    updateMetaThemeColor(currentHue, currentMode);
 
-    try {
-      localStorage.setItem(C.KEY_THEME, currentSelection);
-    } catch (e) { /* 隐私模式等场景忽略持久化失败 */ }
+    if (shouldPersist !== false) {
+      persistState();
+    }
 
     syncPanelState();
+    notifyThemeChanged();
   }
 
-  /* 恢复默认：清除内联变量，回到 variables.css 的薰衣草 */
+  /* 拖动无极色相滑块：实时更新色相；若处于暗色模式则保留暗色并联动色相 */
+  function setHue(hue) {
+    var nextMode = currentMode === 'dark' ? 'dark' : 'light';
+    applyState(hue, nextMode, nextMode === 'dark' ? 'dark' : null, true);
+  }
+
+  /* 应用预设或兼容旧版 selection 字符串 */
+  function applyTheme(selection) {
+    if (selection && typeof selection === 'object') {
+      applyState(selection.hue, selection.mode, selection.preset, true);
+      return;
+    }
+
+    var str = String(selection || '');
+    var preset = findPreset(str);
+    if (preset) {
+      applyState(preset.hue, preset.mode, preset.id, true);
+      return;
+    }
+
+    if (str.indexOf('custom:') === 0) {
+      var converted = hexToHue(str.slice(7));
+      if (converted !== null) {
+        applyState(converted, 'light', null, true);
+      }
+      return;
+    }
+
+    if (/^\d+(\.\d+)?$/.test(str)) {
+      applyState(Number(str), 'light', null, true);
+    }
+  }
+
+  /* 恢复默认：重置为薰衣草淡紫（268）、浅色模式，同步滑块、持久化并刷新图表 */
   function resetTheme() {
-    var root = document.documentElement;
-    var baseKeys = Object.keys(deriveTokens('#9b8ad6'));
-    var darkKeys = Object.keys(darkOverrides('#9b8ad6'));
-    baseKeys.concat(darkKeys).forEach(function (k) {
-      root.style.removeProperty(k);
-    });
-    currentSelection = null;
-    setThemeColor('#f4f2f9');
-    try {
-      localStorage.removeItem(C.KEY_THEME);
-    } catch (e) {}
-    syncPanelState();
+    applyState(DEFAULT_HUE, 'light', C.DEFAULT_THEME, true);
   }
 
-  /* 启动引导：可在 <head> 中调用，首次绘制前生效 */
+  function parseSaved(raw) {
+    if (!raw) {
+      return null;
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.hue !== undefined) {
+        return {
+          hue: normalizeHue(parsed.hue),
+          mode: parsed.mode || 'light',
+          preset: parsed.preset || null
+        };
+      }
+    } catch (e) { /* 非 JSON，继续按旧版字符串解析 */ }
+
+    var preset = findPreset(raw);
+    if (preset) {
+      return { hue: preset.hue, mode: preset.mode, preset: preset.id };
+    }
+    if (String(raw).indexOf('custom:') === 0) {
+      var converted = hexToHue(String(raw).slice(7));
+      if (converted !== null) {
+        return { hue: converted, mode: 'light', preset: null };
+      }
+    }
+    if (/^\d+(\.\d+)?$/.test(String(raw))) {
+      return { hue: normalizeHue(raw), mode: 'light', preset: null };
+    }
+    return null;
+  }
+
+  /* 启动引导：在 <head> 中同步调用，首次绘制前恢复色相避免闪烁 */
   function init() {
     var saved = null;
     try {
-      saved = localStorage.getItem(C.KEY_THEME);
+      saved = parseSaved(localStorage.getItem(C.KEY_THEME));
     } catch (e) {}
+
     if (saved) {
-      applyTheme(saved);
+      applyState(saved.hue, saved.mode, saved.preset, false);
+    } else {
+      document.documentElement.style.setProperty('--theme-h', String(DEFAULT_HUE));
+      updateMetaThemeColor(DEFAULT_HUE, 'light');
     }
   }
 
@@ -239,16 +273,22 @@
             '<span class="theme-group-label">' + group + '</span>' +
             '<div class="theme-dots">' + dots.map(function (p) {
               return '<button type="button" class="theme-dot" data-theme-preset="' + p.id +
-                '" style="--dot:' + p.brand + '" title="' + p.name + '">' +
+                '" style="--dot:' + presetDotColor(p) + '" title="' + p.name + '">' +
                 '<span class="theme-dot-name">' + p.name + '</span></button>';
             }).join('') + '</div></div>';
         }).join('') +
         '<div class="theme-group">' +
-          '<span class="theme-group-label">自定义</span>' +
-          '<label class="theme-color-field">' +
-            '<input type="color" id="theme-color-picker" value="#9b8ad6">' +
-            '<span>选个主色，自动搭配深浅与光晕</span>' +
-          '</label>' +
+          '<div class="theme-hue-head">' +
+            '<span class="theme-group-label">无极调色</span>' +
+            '<span class="theme-hue-badge">' +
+              '<i class="theme-hue-swatch" aria-hidden="true"></i>' +
+              '<span data-role="hue-value">' + DEFAULT_HUE + '°</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="theme-hue-box">' +
+            '<input type="range" id="theme-hue-slider" class="theme-hue-slider" ' +
+              'min="0" max="360" step="1" value="' + DEFAULT_HUE + '" aria-label="无极色相调节">' +
+          '</div>' +
         '</div>' +
         '<button type="button" class="theme-reset" data-theme-reset>恢复默认</button>' +
       '</div>';
@@ -273,8 +313,8 @@
       }
     });
 
-    wrap.querySelector('#theme-color-picker').addEventListener('input', function (e) {
-      applyTheme('custom:' + e.target.value);
+    wrap.querySelector('#theme-hue-slider').addEventListener('input', function (e) {
+      setHue(e.target.value);
     });
 
     panelWrap = wrap;
@@ -293,29 +333,23 @@
     }
   }
 
-  /* 同步面板选中态与取色器值 */
+  /* 同步面板选中态、滑块位置与色相读数 */
   function syncPanelState() {
     if (!panelWrap) {
       return;
     }
-    var activeId = currentSelection && currentSelection.indexOf('custom:') !== 0
-      ? currentSelection : null;
     panelWrap.querySelectorAll('.theme-dot').forEach(function (dot) {
-      dot.classList.toggle('is-active', dot.dataset.themePreset === activeId);
+      dot.classList.toggle('is-active', dot.dataset.themePreset === currentPreset);
     });
 
-    var brand;
-    if (currentSelection === null) {
-      brand = C.DEFAULT_THEME;
-      var def = findPreset(C.DEFAULT_THEME);
-      brand = def ? def.brand : '#9b8ad6';
-    } else if (currentSelection.indexOf('custom:') === 0) {
-      brand = currentSelection.replace('custom:', '');
-    } else {
-      var p = findPreset(currentSelection);
-      brand = p ? p.brand : '#9b8ad6';
+    var slider = panelWrap.querySelector('#theme-hue-slider');
+    if (slider) {
+      slider.value = String(currentHue);
     }
-    panelWrap.querySelector('#theme-color-picker').value = brand;
+    var readout = panelWrap.querySelector('[data-role="hue-value"]');
+    if (readout) {
+      readout.textContent = currentHue + '°';
+    }
   }
 
   /* 入口按钮在动态渲染的 hero 中，用 document 级委托处理 */
@@ -348,6 +382,7 @@
 
   global.Diary.ThemeService = {
     init: init,
+    setHue: setHue,
     applyTheme: applyTheme,
     resetTheme: resetTheme,
     openPanel: openPanel,

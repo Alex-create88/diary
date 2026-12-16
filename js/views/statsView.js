@@ -49,16 +49,19 @@
 
   /* ---------- 数据区渲染 ---------- */
 
-  function formatOrDash(value, suffix) {
-    return value === null ? '—' : value + (suffix || '');
+  function formatOrDash(value, unit) {
+    if (value === null) {
+      return '—';
+    }
+    return unit ? value + '<span class="ov-unit">' + unit + '</span>' : String(value);
   }
 
   function renderOverview() {
     var items = [
-      { value: formatOrDash(result.avgMood), label: '平均心情/10' },
+      { value: formatOrDash(result.avgMood, '/10'), label: '平均心情' },
       { value: formatOrDash(result.avgCompletion, '%'), label: '平均完成度' },
-      { value: result.recordDays, label: '记录天数' },
-      { value: result.streak, label: '连续天数' }
+      { value: formatOrDash(result.recordDays), label: '记录天数' },
+      { value: formatOrDash(result.streak), label: '连续天数' }
     ];
     root.querySelector('[data-role="overview"]').innerHTML = items.map(function (item) {
       return '<div class="card overview-card"><div class="ov-value">' + item.value +
@@ -149,8 +152,10 @@
         handleApply();
         break;
       case 'jump':
+        if (global.Diary.Router) {
+          global.Diary.Router.switchTab('record');
+        }
         RecordView.loadDate(actionEl.dataset.date);
-        Router.switchTab('record');
         break;
       default:
         break;

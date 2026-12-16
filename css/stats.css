@@ -1,5 +1,5 @@
-/* 统计页专用样式：区间栏、概览网格、图表容器、热力图；
-   通用毛玻璃卡片与动效见 base.css */
+/* 统计页专用样式：区间栏、刊物感概览网格、图表容器、热力图；
+   通用微玻璃卡片与动效见 base.css */
 
 /* ---------- 区间选择 ---------- */
 .range-quick {
@@ -10,25 +10,30 @@
 }
 
 .range-btn {
-  padding: 6px 14px;
+  padding: 6px 15px;
   border-radius: var(--radius-pill);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-inset);
   font-size: 13px;
-  color: var(--text-faint);
-  transition: all var(--transition-bounce);
+  color: var(--text-sub);
+  transition: all var(--transition);
 }
 
 .range-btn:hover {
-  border-color: var(--brand);
-  color: var(--brand-deep);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.range-btn:active {
+  transform: scale(0.97);
 }
 
 .range-btn.is-active {
-  background: var(--brand);
+  background: var(--primary);
   color: var(--white);
-  border-color: var(--brand);
+  border-color: var(--primary);
   box-shadow: var(--btn-shadow);
-  transform: translateY(-1px);
 }
 
 .range-custom {
@@ -39,16 +44,23 @@
 }
 
 .range-custom input[type="date"] {
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 7px 9px;
-  background: var(--input-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  padding: 7px 13px;
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 13px;
   outline: none;
-  transition: border-color var(--transition), box-shadow var(--transition);
+  transition: all var(--transition);
+}
+
+.range-custom input[type="date"]:hover {
+  border-color: var(--primary);
 }
 
 .range-custom input[type="date"]:focus {
-  border-color: var(--brand);
+  border-color: var(--primary);
+  background: var(--input-bg);
   box-shadow: var(--focus-ring);
 }
 
@@ -59,7 +71,7 @@
   min-height: 16px;
 }
 
-/* ---------- 概览卡片 ---------- */
+/* ---------- 概览卡片：刊物感数字层级 ---------- */
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -70,44 +82,60 @@
 .overview-card {
   margin-bottom: 0;
   text-align: center;
+  padding: 22px 16px;
 }
 
 .ov-value {
-  font-size: 26px;
-  font-weight: 500;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.025em;
+}
+
+.ov-unit {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-sub);
+  margin-left: 2px;
+  letter-spacing: 0;
 }
 
 .ov-label {
   font-size: 12px;
-  color: var(--text-faint);
-  margin-top: 2px;
+  color: var(--text-sub);
+  letter-spacing: 0.03em;
+  margin-top: 7px;
 }
 
 /* ---------- 图表：maintainAspectRatio=false 时需固定高度 ---------- */
 .chart-box {
   position: relative;
-  height: 240px;
+  height: 250px;
 }
 
 /* ---------- 热力图 ---------- */
 .heatmap {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .heat-cell {
   aspect-ratio: 1;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 0;
-  transition: transform var(--transition), box-shadow var(--transition);
+  transition: all var(--transition);
 }
 
 .heat-cell:hover {
-  transform: scale(1.12);
+  transform: scale(1.1);
   box-shadow: var(--shadow-sm);
+}
+
+.heat-cell:active {
+  transform: scale(0.97);
 }
 
 .heat-0 { background: var(--heat-0); }

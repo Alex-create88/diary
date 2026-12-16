@@ -1,4 +1,4 @@
-/* 基础重置与通用组件：柔雾背景、毛玻璃卡片、按钮、输入、导航与动效，
+/* 基础重置与通用组件：柔雾背景、微玻璃卡片、悬浮胶囊导航、去原生控件化与克制动效，
    各页面复用，不重复定义 */
 * {
   box-sizing: border-box;
@@ -13,24 +13,25 @@ body {
 
 body {
   font-family: var(--font);
-  /* 柔焦渐变打底，叠加三处低饱和光斑，固定不随滚动 */
-  background: var(--glow-1), var(--glow-2), var(--glow-3), var(--bg-base);
+  /* 极淡同色系柔白打底，叠加低饱和邻近色光斑 */
+  background-color: var(--bg-page);
+  background-image: var(--glow-1), var(--glow-2), var(--glow-3), var(--bg-base);
   background-attachment: fixed;
   color: var(--text);
-  line-height: 1.6;
+  line-height: 1.65;
   /* 兜底：任何元素超宽都不产生横向滚动 */
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-/* 极细微颗粒噪点：SVG 湍流纹理，低透明度叠在最上层，营造柔焦胶片感 */
+/* 极细微颗粒噪点：低透明度叠层，增加细腻纸感 */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.04;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -49,8 +50,24 @@ select {
   color: inherit;
 }
 
-/* 禁用双击缩放（iOS Safari 双击会放大页面），保留滚动与双指捏合；
-   覆盖原生控件、链接及带按钮语义的元素 */
+/* 消除鼠标点击产生的生硬系统焦点框，仅保留键盘可访问聚焦光晕 */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 禁用双击缩放（iOS Safari 双击会放大页面），保留滚动与双指捏合 */
 button,
 a,
 input,
@@ -58,6 +75,15 @@ select,
 textarea,
 [role="button"] {
   touch-action: manipulation;
+}
+
+/* 自适应撑高文本框通用类：去除原生拖拽角标，完整显示多行文字 */
+textarea.auto-grow {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- 应用骨架 ---------- */
@@ -76,21 +102,22 @@ textarea,
   margin: 0 auto;
   padding: var(--gap);
   /* 手机端为底部固定导航预留空间 */
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
-/* 手机端：底部毛玻璃 Tab，带 iPhone 安全区 */
+/* 手机端：底部微玻璃 Tab，带 iPhone 安全区 */
 .tab-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   display: flex;
-  z-index: 10;
-  background: var(--glass-bg-strong);
+  z-index: 20;
+  background: var(--bg-card-strong);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: 0 -6px 24px rgba(124, 108, 180, 0.1);
+  border-top: 1px solid var(--border-soft);
+  box-shadow: 0 -6px 24px hsla(var(--theme-h), 35%, 45%, 0.07);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -100,12 +127,20 @@ textarea,
   padding: 15px 0;
   color: var(--text-sub);
   font-size: 15px;
-  transition: color var(--transition);
+  transition: all var(--transition);
 }
 
-/* 选中项淡紫下划线指示 */
+.tab-btn:hover {
+  color: var(--primary-hover);
+}
+
+.tab-btn:active {
+  transform: scale(0.97);
+}
+
+/* 选中项主色下划线指示 */
 .tab-btn.is-active {
-  color: var(--brand-deep);
+  color: var(--primary-hover);
   font-weight: 600;
 }
 
@@ -118,7 +153,7 @@ textarea,
   width: 26px;
   height: 3px;
   border-radius: var(--radius-pill);
-  background: var(--brand);
+  background: var(--primary);
 }
 
 /* 页面切换 */
@@ -130,89 +165,94 @@ textarea,
   display: block;
 }
 
-/* ---------- 毛玻璃卡片：大圆角 + 双层柔影 + 0.5px 白边 ---------- */
+/* ---------- 柔和微玻璃卡片：18px 大圆角 + 顶沿纯白微光 + 漫反射柔影 ---------- */
 .card {
-  background: var(--glass-bg);
+  background: var(--bg-card);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card), var(--glass-highlight), var(--glass-hairline);
-  padding: var(--gap);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-card), var(--card-top-highlight);
+  padding: var(--card-pad);
   margin-bottom: var(--gap);
-  transition: transform var(--transition), box-shadow var(--transition);
-}
-
-/* 入场淡入上浮，渲染即触发 */
-.card {
-  animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  transition: all var(--transition);
+  animation: fade-up 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg), var(--glass-highlight), var(--glass-hairline);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg), var(--card-top-highlight);
 }
 
 .card-title {
-  font-size: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15.5px;
   font-weight: 600;
-  margin-bottom: var(--gap-sm);
+  letter-spacing: 0.01em;
+  color: var(--text);
+  margin-bottom: 14px;
 }
 
-/* ---------- 按钮：微立体填充 + 柔和投影 ---------- */
+/* ---------- 按钮：统一接入 --primary / --primary-soft 与克制按压反馈 ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(to bottom, var(--brand), var(--brand-deep));
+  background: linear-gradient(to bottom, var(--primary), var(--primary-hover));
   color: var(--white);
   font-size: 14px;
-  box-shadow: var(--btn-shadow), var(--glass-highlight);
-  transition: transform var(--transition), box-shadow var(--transition),
-    background var(--transition);
+  font-weight: 500;
+  box-shadow: var(--btn-shadow), var(--card-top-highlight);
+  transition: all var(--transition);
 }
 
 .btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(155, 138, 214, 0.4), var(--glass-highlight);
+  box-shadow: var(--btn-shadow-hover), var(--card-top-highlight);
 }
 
 .btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .btn-ghost {
-  background: var(--glass-bg-strong);
+  background: var(--bg-card-strong);
   color: var(--text);
-  box-shadow: var(--shadow-sm), var(--glass-hairline);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-ghost:hover {
-  color: var(--brand-deep);
-  background: var(--brand-softer);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+  background: var(--primary-soft);
 }
 
-/* ---------- 表单控件：半透明底，聚焦柔光晕 ---------- */
+/* ---------- 表单控件：柔和细边，聚焦同色系柔光晕 ---------- */
 .input,
 .textarea {
   width: 100%;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
-  padding: 11px 13px;
-  background: var(--glass-bg-strong);
+  padding: 11px 14px;
+  background: var(--input-bg);
   outline: none;
-  transition: border-color var(--transition), box-shadow var(--transition);
+  transition: all var(--transition);
 }
 
 .input:focus,
 .textarea:focus {
-  border-color: var(--brand);
+  border-color: var(--primary);
   box-shadow: var(--focus-ring);
 }
 
@@ -232,23 +272,54 @@ textarea,
 .weight-mid { background: var(--weight-mid-bg); color: var(--weight-mid-text); }
 .weight-low { background: var(--weight-low-bg); color: var(--weight-low-text); }
 
-/* ---------- 桌面端：顶部导航 + 记录页双列 ---------- */
+/* ---------- 窄屏手机：适度收紧卡片内边距与间距，保持呼吸感与空间效率 ---------- */
+@media (max-width: 480px) {
+  :root {
+    --card-pad: 16px;
+    --gap: 14px;
+  }
+}
+
+/* ---------- 桌面端：居中悬浮玻璃胶囊导航（Floating Pill Dock） ---------- */
 @media (min-width: 641px) {
   .tab-nav {
-    position: static;
-    width: 100%;
-    max-width: 960px;
-    margin: 0 auto;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm), var(--glass-hairline);
+    position: fixed;
+    left: 50%;
+    right: auto;
+    bottom: 22px;
+    transform: translateX(-50%);
+    width: auto;
+    min-width: 220px;
+    padding: 5px;
+    gap: 4px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-dock), var(--card-top-highlight);
+  }
+
+  .tab-btn {
+    flex: 0 0 auto;
+    min-width: 102px;
+    padding: 9px 26px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+  }
+
+  .tab-btn:hover {
+    background: var(--primary-softer);
+  }
+
+  .tab-btn.is-active {
+    background: var(--primary-soft);
+    color: var(--primary-hover);
   }
 
   .tab-btn.is-active::after {
-    bottom: 4px;
+    display: none;
   }
 
   .app-main {
-    padding-bottom: var(--gap-lg);
+    padding-bottom: 98px;
   }
 }
 

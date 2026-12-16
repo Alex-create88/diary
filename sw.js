@@ -1,6 +1,7 @@
 /* Service Worker：预缓存应用外壳，部署到 https 后实现离线可打开；
+   采用“网络优先、离线回退缓存”策略，在线始终获取最新静态资源，断网时无缝离线可用。
    数据本身存于 localStorage，与网络无关。file:// 下不会注册本文件。 */
-var CACHE_NAME = 'diary-shell-v14';
+var CACHE_NAME = 'diary-shell-v18';
 
 var PRECACHE_URLS = [
   './',
@@ -57,17 +58,14 @@ self.addEventListener('activate', function (event) {
   );
 });
 
-/* 缓存优先：命中直接返回，未命中走网络并把同源成功响应写入缓存 */
+/* 网络优先：在线拉取最新资源并同步更新缓存；断网或请求失败时回退本地缓存 */
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') {
     return;
   }
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      if (cached) {
-        return cached;
-      }
-      return fetch(event.request).then(function (response) {
+    fetch(event.request, { cache: 'no-cache' })
+      .then(function (response) {
         if (response && response.status === 200 && response.type === 'basic') {
           var clone = response.clone();
           caches.open(CACHE_NAME).then(function (cache) {
@@ -75,7 +73,9 @@ self.addEventListener('fetch', function (event) {
           });
         }
         return response;
-      });
-    })
+      })
+      .catch(function () {
+        return caches.match(event.request);
+      })
   );
 });

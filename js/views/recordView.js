@@ -90,14 +90,14 @@
     '</div>';
   }
 
-  /* 原因区单行：时段小标签 + 输入框，字体整体小于其他模块 */
+  /* 原因区单行：时段小标签 + 自适应多行文本框，写多字也能完整显示 */
   function buildReasonRow(period) {
     var entry = record.mood[period.key];
     return '<div class="reason-row" data-period="' + period.key + '">' +
       '<span class="reason-label">' + period.label + '</span>' +
-      '<input type="text" class="reason-input" data-action="mood-reason" maxlength="' +
-        C.LIMIT_REASON + '" placeholder="是因为……" value="' +
-        U.escapeHtml(entry ? entry.reason : '') + '">' +
+      '<textarea rows="1" class="reason-input auto-grow" data-action="mood-reason" maxlength="' +
+        C.LIMIT_REASON + '" placeholder="是因为……">' +
+        U.escapeHtml(entry ? entry.reason : '') + '</textarea>' +
     '</div>';
   }
 
@@ -132,6 +132,7 @@
   /* 完成度 -> 环形偏移量与中心文案，构建与局部刷新共用，避免重复计算 */
   function ringState(pct) {
     return {
+      isEmpty: pct === null,
       offset: pct === null ? RING_CIRC : RING_CIRC * (1 - pct / 100),
       text: pct === null ? '无任务' : pct + '%'
     };
@@ -143,8 +144,14 @@
     return '<div class="card">' +
       '<div class="card-title">今日任务 <span class="field-hint">完成度按重要性加权</span></div>' +
       '<div class="task-head">' +
-        '<div class="completion-ring">' +
+        '<div class="completion-ring' + (state.isEmpty ? ' is-empty' : '') + '">' +
           '<svg viewBox="0 0 76 76">' +
+            '<defs>' +
+              '<linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                '<stop offset="0%" stop-color="var(--ring-start)"></stop>' +
+                '<stop offset="100%" stop-color="var(--ring-end)"></stop>' +
+              '</linearGradient>' +
+            '</defs>' +
             '<circle class="ring-track" cx="38" cy="38" r="' + RING_RADIUS + '"></circle>' +
             '<circle class="ring-value" cx="38" cy="38" r="' + RING_RADIUS +
               '" stroke-dasharray="' + RING_CIRC + '" stroke-dashoffset="' + state.offset + '"></circle>' +
@@ -152,8 +159,8 @@
           '<div class="ring-text">' + state.text + '</div>' +
         '</div>' +
         '<div class="task-add">' +
-          '<input type="text" id="task-input" data-action="task-input" maxlength="' +
-            C.LIMIT_TASK_TITLE + '" placeholder="输入任务，回车添加">' +
+          '<textarea rows="1" id="task-input" class="auto-grow" data-action="task-input" maxlength="' +
+            C.LIMIT_TASK_TITLE + '" placeholder="输入任务，回车添加"></textarea>' +
           '<select id="task-weight-select">' + weightOptions(C.DEFAULT_WEIGHT) + '</select>' +
           '<button type="button" class="btn" data-action="add-task">添加</button>' +
         '</div>' +
@@ -239,10 +246,31 @@
           record.diary.content.length + '</span>/' + C.LIMIT_DIARY +
           ' · <span data-role="save-status">已保存</span></span>' +
       '</div>' +
-      '<textarea id="diary-input" data-action="diary-input" maxlength="' + C.LIMIT_DIARY +
+      '<textarea id="diary-input" class="auto-grow" data-action="diary-input" maxlength="' + C.LIMIT_DIARY +
         '" placeholder="' + C.DIARY_PLACEHOLDER + '">' +
         U.escapeHtml(record.diary.content) + '</textarea>' +
     '</div>';
+  }
+
+  /* ---------- 自适应文本框高度 ---------- */
+
+  function autoResize(el) {
+    if (!el) {
+      return;
+    }
+    el.style.height = 'auto';
+    var cs = getComputedStyle(el);
+    var borderY = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    if (el.scrollHeight > 0) {
+      el.style.height = Math.ceil(el.scrollHeight + (isNaN(borderY) ? 0 : borderY)) + 'px';
+    }
+  }
+
+  function resizeAllTextareas() {
+    if (!root) {
+      return;
+    }
+    root.querySelectorAll('textarea.auto-grow').forEach(autoResize);
   }
 
   /* ---------- 渲染 ---------- */
@@ -261,6 +289,7 @@
           buildDiarySection() +
         '</div>' +
       '</div>';
+    resizeAllTextareas();
   }
 
   function refreshTagList(periodKey) {
@@ -282,6 +311,7 @@
 
   function refreshRing() {
     var state = ringState(Task.completion(record.tasks));
+    root.querySelector('.completion-ring').classList.toggle('is-empty', state.isEmpty);
     root.querySelector('.ring-value').style.strokeDashoffset = state.offset;
     root.querySelector('.ring-text').textContent = state.text;
   }
@@ -398,24 +428,26 @@
     }
     Task.addTask(record.tasks, title, Number(select.value));
     input.value = '';
+    autoResize(input);
     refreshTaskList();
     refreshRing();
     scheduleSave();
   }
 
-  /* 点击任务标题进入行内编辑：回车或失焦保存，Esc 取消；清空内容则恢复原标题 */
+  /* 点击任务标题进入行内编辑：多行自适应撑高，回车或失焦保存，Esc 取消 */
   function startTaskEdit(li, id) {
     var span = li.querySelector('.task-title');
     if (!span || li.querySelector('.task-title-input')) {
       return;
     }
     var original = span.textContent;
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'task-title-input';
+    var input = document.createElement('textarea');
+    input.rows = 1;
+    input.className = 'task-title-input auto-grow';
     input.maxLength = C.LIMIT_TASK_TITLE;
     input.value = original;
     li.replaceChild(input, span);
+    autoResize(input);
     input.focus();
     input.select();
 
@@ -432,6 +464,7 @@
       }
       refreshTaskList();
     }
+    input.addEventListener('input', function () { autoResize(input); });
     input.addEventListener('blur', function () { finish(true); });
     input.addEventListener('keydown', function (e) {
       e.stopPropagation();
@@ -467,6 +500,9 @@
   }
 
   function handleInput(e) {
+    if (e.target.classList && e.target.classList.contains('auto-grow')) {
+      autoResize(e.target);
+    }
     var actionEl = e.target.closest('[data-action]');
     if (!actionEl) {
       return;
@@ -560,10 +596,14 @@
     global.addEventListener('diary:data-changed', function () {
       loadDate(dateStr);
     });
+
+    /* 视口宽度变化时重新计算所有多行文本框高度，防止换行后内容被截断 */
+    global.addEventListener('resize', U.debounce(resizeAllTextareas, 120));
   }
 
   global.Diary.RecordView = {
     init: init,
-    loadDate: loadDate
+    loadDate: loadDate,
+    resizeTextareas: resizeAllTextareas
   };
 })(window);
