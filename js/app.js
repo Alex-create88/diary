@@ -9,12 +9,28 @@
     D.Storage.readMeta();
 
     D.RecordView.init();
+    if (D.CalendarView) {
+      D.CalendarView.init();
+    }
     D.StatsView.init();
     D.Router.init();
 
-    /* file:// 无法注册 SW，仅在 http(s) 下启用离线缓存 */
+    /* 本地预览（127.0.0.1 / localhost）自动注销旧 SW 与缓存，确保修改刷新即生效；
+       正式 https 部署下保留离线 PWA Service Worker */
+    var isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      if (isLocal) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (reg) { reg.unregister(); });
+        }).catch(function () {});
+        if (global.caches && typeof global.caches.keys === 'function') {
+          global.caches.keys().then(function (keys) {
+            keys.forEach(function (key) { global.caches.delete(key); });
+          }).catch(function () {});
+        }
+      } else {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      }
     }
   });
 })(window);

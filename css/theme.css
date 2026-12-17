@@ -1,4 +1,4 @@
-/* 主题面板样式：入口按钮的通用样式见 data.css 的 .hero-icon-btn */
+/* 主题面板样式：水晶毛玻璃弹窗 + 莫兰迪无极色相滑块；入口按钮见 data.css */
 
 /* ---------- 面板容器：默认隐藏 ---------- */
 .theme-wrap {
@@ -14,11 +14,13 @@
   pointer-events: auto;
 }
 
-/* 遮罩：柔和压暗，随主题色微调 */
+/* 遮罩：柔和同色压暗 + 轻度景深虚化，聚焦面板 */
 .theme-overlay {
   position: absolute;
   inset: 0;
-  background: hsla(var(--theme-h), 22%, 14%, 0.3);
+  background: hsla(var(--theme-h), 24%, 12%, 0.28);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   opacity: 0;
   transition: opacity var(--transition-slow);
 }
@@ -27,7 +29,7 @@
   opacity: 1;
 }
 
-/* 面板卡片：微玻璃大圆角，居中浮现 */
+/* 面板卡片：水晶磨砂大圆角，弹簧缩放浮现 */
 .theme-panel {
   position: absolute;
   left: 50%;
@@ -42,10 +44,10 @@
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-lg), var(--glass-highlight);
+  box-shadow: var(--shadow-lg), var(--card-top-highlight);
   opacity: 0;
-  transform: translate(-50%, calc(-50% + 16px)) scale(0.98);
-  transition: opacity var(--transition-slow), transform var(--transition-slow);
+  transform: translate(-50%, calc(-50% + 14px)) scale(0.96);
+  transition: opacity var(--transition-slow), transform var(--transition-spring);
 }
 
 .theme-wrap.is-open .theme-panel {
@@ -61,8 +63,10 @@
 }
 
 .theme-panel-title {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text);
 }
 
@@ -78,7 +82,7 @@
 
 .theme-x:hover {
   background: var(--primary-soft);
-  color: var(--primary-hover);
+  color: var(--primary-ink);
 }
 
 .theme-x:active {
@@ -87,12 +91,69 @@
 
 /* ---------- 分组 ---------- */
 .theme-group + .theme-group {
-  margin-top: var(--gap);
+  margin-top: 18px;
+}
+
+.theme-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 2px 4px hsla(var(--theme-h), 30%, 35%, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+:root[data-theme="dark"] .theme-seg {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.42),
+    0 1px 0 hsla(var(--theme-h), 30%, 90%, 0.06);
+}
+
+.theme-seg.is-two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.theme-seg-btn {
+  padding: 7px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  transition: all var(--transition);
+}
+
+.theme-seg-btn:hover {
+  color: var(--primary-ink);
+}
+
+.theme-seg-btn.is-active {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg-card-strong) 100%);
+  color: var(--primary-ink);
+  font-weight: 600;
+  box-shadow:
+    0 3px 10px hsla(var(--theme-h), 35%, 40%, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme="dark"] .theme-seg-btn.is-active {
+  background: linear-gradient(
+    180deg,
+    hsla(var(--theme-h), 32%, 30%, 0.9) 0%,
+    hsla(var(--theme-h), 26%, 22%, 0.9) 100%
+  );
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 hsla(var(--theme-h), 40%, 92%, 0.18);
 }
 
 .theme-group-label {
   display: block;
-  font-size: 12px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
   color: var(--text-faint);
   margin-bottom: 10px;
 }
@@ -103,31 +164,57 @@
   gap: 12px;
 }
 
-/* 单个色点：圆形主色 + 下方名称 */
+/* 单个色点：3D 凸面宝石球（Cabochon 折射高光点 + 底部环境反光） */
 .theme-dot {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   background: none;
-  width: 46px;
+  width: 48px;
   transition: all var(--transition);
 }
 
 .theme-dot::before {
   content: '';
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: var(--dot);
+  background-image:
+    radial-gradient(
+      circle at 32% 26%,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.18) 26%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 70% 78%,
+      rgba(0, 0, 0, 0.18) 0%,
+      transparent 50%
+    );
+  background-color: var(--dot);
+  background:
+    radial-gradient(
+      circle at 32% 26%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.14) 28%,
+      transparent 52%
+    ),
+    var(--dot);
   border: 2px solid transparent;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.42),
-    0 3px 8px hsla(var(--theme-h), 28%, 35%, 0.16);
-  transition: all var(--transition);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.56),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.18),
+    0 5px 12px hsla(var(--theme-h), 30%, 30%, 0.22);
+  transition: all var(--transition-bounce);
 }
 
 .theme-dot:hover::before {
-  transform: scale(1.1);
+  transform: translateY(-2px) scale(1.12);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.64),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.18),
+    0 8px 18px hsla(var(--theme-h), 36%, 30%, 0.28);
 }
 
 .theme-dot:active {
@@ -148,7 +235,7 @@
 }
 
 .theme-dot.is-active .theme-dot-name {
-  color: var(--primary-hover);
+  color: var(--primary-ink);
   font-weight: 600;
 }
 
@@ -168,11 +255,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: var(--primary-soft);
-  color: var(--primary-hover);
-  font-size: 11px;
+  color: var(--primary-ink);
+  font-size: 11.5px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   transition: all var(--transition);
 }
@@ -182,19 +270,19 @@
   height: 10px;
   border-radius: 50%;
   background: var(--primary);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.88);
 }
 
 .theme-hue-box {
   padding: 6px 2px 2px;
 }
 
-/* 低饱和度莫兰迪彩虹渐变轨道 */
+/* 低饱和度莫兰迪彩虹磨砂渐变轨道 */
 .theme-hue-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 10px;
+  height: 12px;
   border-radius: var(--radius-pill);
   outline: none;
   cursor: pointer;
@@ -211,14 +299,15 @@
     hsl(360, 44%, 68%) 100%
   );
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.08),
+    inset 0 1px 2px rgba(0, 0, 0, 0.1),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.25),
     0 0 0 1px var(--border-soft);
   transition: box-shadow var(--transition);
 }
 
 .theme-hue-slider:focus-visible {
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.08),
+    inset 0 1px 2px rgba(0, 0, 0, 0.1),
     var(--focus-ring);
 }
 
@@ -226,51 +315,51 @@
 .theme-hue-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--primary);
   border: 3px solid var(--white);
   box-shadow:
-    0 2px 8px hsla(var(--theme-h), 35%, 30%, 0.28),
+    0 2px 8px hsla(var(--theme-h), 38%, 28%, 0.3),
     0 0 0 1px hsla(var(--theme-h), 30%, 50%, 0.14);
   cursor: grab;
-  transition: transform var(--transition), box-shadow var(--transition);
+  transition: transform var(--transition-bounce), box-shadow var(--transition);
 }
 
 .theme-hue-slider::-webkit-slider-thumb:hover {
   transform: scale(1.1);
   box-shadow:
-    0 4px 12px hsla(var(--theme-h), 40%, 35%, 0.34),
-    0 0 0 2px var(--primary-soft);
+    0 4px 12px hsla(var(--theme-h), 42%, 34%, 0.36),
+    0 0 0 3px var(--primary-soft);
 }
 
 .theme-hue-slider:active::-webkit-slider-thumb {
   cursor: grabbing;
   transform: scale(1.04);
   box-shadow:
-    0 3px 10px hsla(var(--theme-h), 45%, 35%, 0.36),
-    0 0 0 4px var(--primary-soft);
+    0 3px 10px hsla(var(--theme-h), 45%, 35%, 0.38),
+    0 0 0 5px var(--primary-soft);
 }
 
 /* Firefox 滑块圆点 */
 .theme-hue-slider::-moz-range-track {
-  height: 10px;
+  height: 12px;
   border-radius: var(--radius-pill);
   background: transparent;
 }
 
 .theme-hue-slider::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--primary);
   border: 3px solid var(--white);
   box-shadow:
-    0 2px 8px hsla(var(--theme-h), 35%, 30%, 0.28),
+    0 2px 8px hsla(var(--theme-h), 38%, 28%, 0.3),
     0 0 0 1px hsla(var(--theme-h), 30%, 50%, 0.14);
   cursor: grab;
-  transition: transform var(--transition), box-shadow var(--transition);
+  transition: transform var(--transition-bounce), box-shadow var(--transition);
 }
 
 .theme-hue-slider::-moz-range-thumb:hover {
@@ -289,8 +378,10 @@
   padding: 10px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-soft);
-  background: var(--primary-softer);
+  background: var(--surface-inset);
   font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   color: var(--text-sub);
   transition: all var(--transition);
 }
@@ -298,7 +389,7 @@
 .theme-reset:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
-  color: var(--primary-hover);
+  color: var(--primary-ink);
 }
 
 .theme-reset:active {

@@ -1,0 +1,692 @@
+/* 沉浸日记工作室与专属仪式样式：
+   轻提示 Toast、日记工具微栏、灵感提示条、本地照片画廊与灯箱、
+   全屏禅意写作模式（Zen）、4-7-8 呼吸引导光球、今日日签弹窗 */
+
+/* ---------- 悬浮毛玻璃轻提示（Toast） ---------- */
+.diary-toast {
+  position: fixed;
+  left: 50%;
+  top: 20px;
+  z-index: 120;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-lg), var(--card-top-highlight);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -12px) scale(0.96);
+  transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.32, 1.15, 0.48, 1);
+}
+
+/* 桌面端位于顶部居中导航胶囊下方，避免视觉遮挡 */
+@media (min-width: 641px) {
+  .diary-toast {
+    top: 74px;
+  }
+}
+
+.diary-toast.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.diary-toast[data-type="warn"] {
+  border-color: rgba(217, 122, 133, 0.36);
+  color: var(--danger);
+}
+
+.diary-toast[data-type="success"] {
+  border-color: hsla(var(--theme-h), 48%, 62%, 0.34);
+  color: var(--primary-ink);
+}
+
+/* ---------- 日记工作室微工具栏 ---------- */
+.diary-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.studio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, var(--bg-card) 100%);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow:
+    0 2px 6px hsla(var(--theme-h), 32%, 42%, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 2px hsla(var(--theme-h), 30%, 50%, 0.07);
+  transition: all var(--transition);
+}
+
+:root[data-theme="dark"] .studio-pill {
+  background: linear-gradient(
+    180deg,
+    hsla(var(--theme-h), 24%, 22%, 0.9) 0%,
+    hsla(var(--theme-h), 22%, 15%, 0.84) 100%
+  );
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 hsla(var(--theme-h), 38%, 92%, 0.16);
+}
+
+.studio-pill svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.studio-pill:hover {
+  border-color: var(--primary);
+  background: linear-gradient(180deg, var(--bg-card-strong) 0%, var(--primary-soft) 100%);
+  color: var(--primary-ink);
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 14px hsla(var(--theme-h), 42%, 44%, 0.14);
+}
+
+.studio-pill:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.studio-pill.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* ---------- 每日灵感提示丝带 ---------- */
+.prompt-ribbon {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--primary-softer);
+  border: 1px solid var(--border-soft);
+  animation: fade-up 0.25s ease both;
+}
+
+.prompt-ribbon-text {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.prompt-ribbon-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.prompt-act {
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-card-strong);
+  color: var(--text-sub);
+  transition: all var(--transition);
+}
+
+.prompt-act:hover {
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.prompt-act.is-primary {
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--white);
+}
+
+.prompt-act.is-primary:hover {
+  background: var(--primary-hover);
+  color: var(--white);
+}
+
+/* ---------- 照片记忆条：3D 拍立得画廊微倾相框 ---------- */
+.photo-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.photo-item {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 5px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+  cursor: zoom-in;
+  box-shadow:
+    0 6px 16px hsla(var(--theme-h), 32%, 36%, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transform: rotate(-1.4deg);
+  transition: transform var(--transition-spring), box-shadow var(--transition);
+}
+
+.photo-item:nth-child(even) {
+  transform: rotate(1.5deg);
+}
+
+.photo-item:hover {
+  transform: perspective(500px) rotate(0deg) translateY(-5px) scale(1.05);
+  box-shadow:
+    0 14px 28px hsla(var(--theme-h), 36%, 32%, 0.24),
+    0 0 0 1px var(--primary-soft);
+  z-index: 2;
+}
+
+.photo-item img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-del {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(20, 18, 28, 0.58);
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition), transform var(--transition);
+}
+
+.photo-item:hover .photo-del,
+.photo-item:focus-within .photo-del {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .photo-del { opacity: 0.9; }
+}
+
+.photo-del:hover {
+  background: var(--danger);
+  transform: scale(1.08);
+}
+
+.diary-card.is-dragover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-lg), var(--focus-ring);
+}
+
+/* ---------- 通用水晶弹窗骨架（日签 / 呼吸 / 灯箱） ---------- */
+.studio-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.studio-wrap.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.studio-overlay {
+  position: absolute;
+  inset: 0;
+  background: hsla(var(--theme-h), 24%, 10%, 0.36);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity var(--transition-slow);
+}
+
+.studio-wrap.is-open .studio-overlay {
+  opacity: 1;
+}
+
+.studio-modal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 32px);
+  max-width: 460px;
+  max-height: calc(100vh - 44px);
+  overflow-y: auto;
+  padding: var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-lg), var(--card-top-highlight);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 14px)) scale(0.96);
+  transition: opacity var(--transition-slow), transform var(--transition-spring);
+}
+
+.studio-wrap.is-open .studio-modal {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.studio-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.studio-modal-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.studio-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-sub);
+  transition: all var(--transition);
+}
+
+.studio-x:hover {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* ---------- 照片灯箱 ---------- */
+.lightbox-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  pointer-events: none;
+}
+
+.lightbox-img {
+  max-width: min(92vw, 880px);
+  max-height: 82vh;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity var(--transition-slow), transform var(--transition-spring);
+}
+
+.studio-wrap.is-open .lightbox-img {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 22px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-card-strong);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  font-size: 20px;
+  pointer-events: auto;
+  box-shadow: var(--shadow-card);
+  transition: all var(--transition);
+}
+
+.lightbox-close:hover {
+  background: var(--primary);
+  color: var(--white);
+}
+
+/* ---------- 今日日签弹窗 ---------- */
+.poster-modal {
+  max-width: 480px;
+}
+
+.poster-styles {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.poster-style-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-inset);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  transition: all var(--transition);
+}
+
+.poster-style-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.poster-style-btn.is-active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+
+.poster-stage {
+  display: flex;
+  justify-content: center;
+  padding: 18px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  max-height: 56vh;
+  overflow-y: auto;
+  perspective: 1100px;
+}
+
+/* 3D 全息互动日签卡容器：悬停平滑倾斜 + 箔金反光扫掠 */
+.poster-card-3d {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  border-radius: 16px;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 14px 36px hsla(var(--theme-h), 36%, 28%, 0.22),
+    0 3px 10px hsla(var(--theme-h), 36%, 28%, 0.12);
+  transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s ease;
+  cursor: grab;
+}
+
+.poster-card-3d.is-tilted {
+  transition: transform 0.1s ease-out, box-shadow 0.25s ease;
+  transform: perspective(960px) rotateX(var(--prx, 0deg)) rotateY(var(--pry, 0deg)) scale(1.015);
+  box-shadow:
+    0 22px 48px hsla(var(--theme-h), 40%, 24%, 0.3),
+    0 0 22px var(--primary-glow);
+}
+
+.poster-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    300px circle at var(--pmx, 50%) var(--pmy, 30%),
+    rgba(255, 255, 255, 0.44),
+    hsla(var(--theme-h), 75%, 82%, 0.18) 38%,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.3s ease;
+}
+
+.poster-card-3d.is-tilted .poster-sheen {
+  opacity: 1;
+}
+
+.poster-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.poster-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.poster-actions .btn {
+  width: 100%;
+}
+
+/* ---------- 禅意全屏写作模式（Zen Focus Sanctuary） ---------- */
+.zen-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background-color: var(--bg-page);
+  background-image: var(--glow-1), var(--glow-2), var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease, visibility 0.32s ease;
+}
+
+.zen-wrap.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zen-top {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.zen-date {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.zen-top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.zen-exit {
+  padding: 6px 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-card-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  transition: all var(--transition);
+}
+
+.zen-exit:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.zen-body {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 24px 48px;
+  overflow-y: auto;
+}
+
+.zen-textarea {
+  width: 100%;
+  min-height: 68vh;
+  padding: 28px 30px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-card), var(--card-top-highlight);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.85;
+  letter-spacing: 0.03em;
+  outline: none;
+  resize: none;
+}
+
+.zen-textarea:focus {
+  border-color: hsla(var(--theme-h), 45%, 65%, 0.36);
+  box-shadow: var(--shadow-lg), var(--diary-focus);
+}
+
+/* ---------- 呼吸引导仪式（4-4-6 / 4-7-8 Calm Sanctuary） ---------- */
+.breath-modal {
+  max-width: 440px;
+  text-align: center;
+}
+
+.breath-modes {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.breath-mode-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-inset);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-sub);
+  transition: all var(--transition);
+}
+
+.breath-mode-btn.is-active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+
+/* 3D 粒子星云雕塑舞台 */
+.breath-stage-3d {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  margin: 2px auto 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.breath-stage-3d:active {
+  cursor: grabbing;
+}
+
+.breath-canvas {
+  width: 280px;
+  height: 280px;
+  display: block;
+}
+
+.breath-count-overlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.9),
+    0 2px 10px hsla(var(--theme-h), 45%, 45%, 0.28);
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .breath-count-overlay {
+  color: #ffffff;
+  text-shadow:
+    0 0 20px var(--primary-glow),
+    0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.breath-phase-label {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.08em;
+}
+
+.breath-phase-hint {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin-top: 6px;
+  min-height: 20px;
+}
+
+.breath-meta {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  margin-top: 8px;
+}
+
+.breath-controls {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.breath-controls .btn {
+  min-width: 150px;
+}
+
+@media (max-width: 480px) {
+  .zen-top, .zen-body { padding-left: 16px; padding-right: 16px; }
+  .zen-textarea { padding: 20px 18px; font-size: 15px; }
+}

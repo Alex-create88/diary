@@ -161,8 +161,8 @@
       }
       var item = e.target.closest('[data-action="jump-date"]');
       if (item) {
-        global.Diary.RecordView.loadDate(item.dataset.date);
         global.Diary.Router.switchTab('record');
+        global.Diary.RecordView.loadDate(item.dataset.date);
         closePanel();
       }
     });
@@ -194,6 +194,15 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       closePanel();
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (panelWrap && panelWrap.classList.contains('is-open')) {
+        closePanel();
+      } else {
+        openPanel();
+      }
     }
   });
 

@@ -22,6 +22,7 @@
         '<div class="range-quick">' +
           '<button type="button" class="range-btn is-active" data-action="quick" data-days="7">近 7 天</button>' +
           '<button type="button" class="range-btn" data-action="quick" data-days="30">近 30 天</button>' +
+          '<button type="button" class="range-btn" data-action="quick" data-days="90">近 90 天</button>' +
         '</div>' +
         '<div class="range-custom">' +
           '<input type="date" id="range-start" max="' + U.todayStr() + '">' +
@@ -41,10 +42,20 @@
         '<div class="chart-box"><canvas data-role="bar-canvas"></canvas></div>' +
       '</div>' +
       '<div class="card">' +
-        '<div class="card-title">打卡热力图</div>' +
+        '<div class="card-title">打卡热力图' +
+          '<span class="heat-legend" aria-hidden="true">' +
+            '<span>少</span>' +
+            '<i class="heat-swatch heat-0"></i>' +
+            '<i class="heat-swatch heat-1"></i>' +
+            '<i class="heat-swatch heat-2"></i>' +
+            '<i class="heat-swatch heat-3"></i>' +
+            '<span>多</span>' +
+          '</span>' +
+        '</div>' +
         '<div class="heatmap" data-role="heatmap"></div>' +
-        '<p class="field-hint" style="margin-top:10px">点击方格跳转对应日期；颜色越深记录越完整</p>' +
-      '</div>';
+        '<p class="field-hint" style="margin-top:12px">点击方格跳转对应日期；颜色越深记录越完整</p>' +
+      '</div>' +
+      '<div class="insights-grid" data-role="insights"></div>';
   }
 
   /* ---------- 数据区渲染 ---------- */
@@ -77,6 +88,81 @@
     }).join('');
   }
 
+  function renderInsights() {
+    var box = root.querySelector('[data-role="insights"]');
+    if (!box || !result.insights) {
+      return;
+    }
+    var ins = result.insights;
+
+    /* 1. 早/中/晚情绪节律 */
+    var peak = null;
+    ins.periodAvgs.forEach(function (p) {
+      if (p.avg !== null && (!peak || p.avg > peak.avg)) {
+        peak = p;
+      }
+    });
+    var rhythmRows = ins.periodAvgs.map(function (p) {
+      var width = p.avg !== null ? Math.round((p.avg / 10) * 100) : 0;
+      return '<div class="rhythm-row">' +
+        '<span class="rhythm-label">' + p.label + '</span>' +
+        '<div class="rhythm-track"><div class="rhythm-fill" style="width:' + width + '%"></div></div>' +
+        '<span class="rhythm-val">' + (p.avg !== null ? p.avg + ' 分' : '—') + '</span>' +
+      '</div>';
+    }).join('');
+
+    var rhythmCard =
+      '<div class="card insight-card">' +
+        '<div class="card-title">情绪节律' +
+          (peak ? '<span class="field-hint">' + peak.label + '最明朗</span>' : '') +
+        '</div>' +
+        '<div class="rhythm-list">' + rhythmRows + '</div>' +
+      '</div>';
+
+    /* 2. 高频情绪关键词 */
+    var maxTagCount = ins.topTags.length ? ins.topTags[0].count : 1;
+    var tagsBody = ins.topTags.length
+      ? '<div class="tag-stat-list">' + ins.topTags.map(function (t) {
+          var pct = Math.max(18, Math.round((t.count / maxTagCount) * 100));
+          return '<div class="tag-stat-row">' +
+            '<span class="tag-stat-name">' + U.escapeHtml(t.tag) + '</span>' +
+            '<div class="rhythm-track"><div class="rhythm-fill is-soft" style="width:' + pct + '%"></div></div>' +
+            '<span class="tag-stat-meta">' + t.count + '次 · ' + t.avgMood + '分</span>' +
+          '</div>';
+        }).join('') + '</div>'
+      : '<p class="insight-empty">给心情贴上标签后，这里会呈现你的情绪关键词画像</p>';
+
+    var tagsCard =
+      '<div class="card insight-card">' +
+        '<div class="card-title">高频情绪标签</div>' +
+        tagsBody +
+      '</div>';
+
+    /* 3. 拾光洞察总结 */
+    var notes = [];
+    if (ins.totalWords > 0 || ins.photoCount > 0) {
+      notes.push('区间内累计写下 <strong>' + ins.totalWords + '</strong> 字日记' +
+        (ins.photoCount ? '，收藏了 <strong>' + ins.photoCount + '</strong> 张照片瞬间' : '') + '。');
+    }
+    if (ins.bestWeekday) {
+      notes.push('这期间最明朗的一天是 <strong>' + ins.bestWeekday.label + '</strong>（平均心情 ' + ins.bestWeekday.avg + ' 分）。');
+    }
+    if (ins.correlationText) {
+      notes.push(ins.correlationText + '。');
+    }
+    var summaryBody = notes.length
+      ? '<ul class="insight-notes">' + notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul>'
+      : '<p class="insight-empty">持续记录几天心情与日记，这里会自动提炼属于你的生活节律洞察</p>';
+
+    var summaryCard =
+      '<div class="card insight-card insight-wide">' +
+        '<div class="card-title">拾光洞察 <span class="field-hint">100% 本地统计</span></div>' +
+        summaryBody +
+      '</div>';
+
+    box.innerHTML = rhythmCard + tagsCard + summaryCard;
+  }
+
   function renderResults() {
     renderOverview();
     Charts.renderLine(
@@ -88,6 +174,7 @@
       result.daily
     );
     renderHeatmap();
+    renderInsights();
   }
 
   /* ---------- 区间操作 ---------- */

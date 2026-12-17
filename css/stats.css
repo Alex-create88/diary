@@ -1,20 +1,30 @@
-/* 统计页专用样式：区间栏、刊物感概览网格、图表容器、热力图；
+/* 统计页专用样式：紧凑横向区间栏、刊物感衬线概览卡、光晕图表容器、热力图与微图例；
    通用微玻璃卡片与动效见 base.css */
 
-/* ---------- 区间选择 ---------- */
+/* ---------- 区间选择：宽屏单行横向工具栏，干练紧凑 ---------- */
+.range-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
 .range-quick {
   display: flex;
   gap: 8px;
-  margin-bottom: var(--gap-sm);
   flex-wrap: wrap;
 }
 
 .range-btn {
-  padding: 6px 15px;
+  padding: 7px 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-subtle);
   background: var(--surface-inset);
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-sub);
   transition: all var(--transition);
 }
@@ -22,7 +32,7 @@
 .range-btn:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
-  color: var(--primary-hover);
+  color: var(--primary-ink);
 }
 
 .range-btn:active {
@@ -30,10 +40,10 @@
 }
 
 .range-btn.is-active {
-  background: var(--primary);
+  background: linear-gradient(180deg, var(--primary) 0%, var(--primary-hover) 100%);
   color: var(--white);
-  border-color: var(--primary);
-  box-shadow: var(--btn-shadow);
+  border-color: transparent;
+  box-shadow: var(--btn-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .range-custom {
@@ -44,12 +54,13 @@
 }
 
 .range-custom input[type="date"] {
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   padding: 7px 13px;
   background: var(--surface-inset);
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
   outline: none;
   transition: all var(--transition);
 }
@@ -65,13 +76,17 @@
 }
 
 .range-error {
+  flex-basis: 100%;
   color: var(--danger);
   font-size: 12px;
-  margin-top: 8px;
-  min-height: 16px;
+  margin-top: 2px;
 }
 
-/* ---------- 概览卡片：刊物感数字层级 ---------- */
+.range-error:empty {
+  display: none;
+}
+
+/* ---------- 概览卡片：顶部微光线 + 刊物级衬线大数字 ---------- */
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -82,70 +97,267 @@
 .overview-card {
   margin-bottom: 0;
   text-align: center;
-  padding: 22px 16px;
+  padding: 26px 16px 24px;
+  overflow: hidden;
+  background-image: radial-gradient(
+    120% 80% at 50% 0%,
+    hsla(var(--theme-h), 55%, 68%, 0.11),
+    transparent 68%
+  );
+}
+
+/* 顶部极细主色微光线，随 --theme-h 柔和呼吸 */
+.overview-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--card-accent-line);
+  pointer-events: none;
 }
 
 .ov-value {
-  font-size: 30px;
+  font-family: var(--font-display);
+  font-size: 34px;
   font-weight: 600;
   line-height: 1.15;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 .ov-unit {
-  font-size: 14px;
+  font-family: var(--font);
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--text-sub);
-  margin-left: 2px;
+  margin-left: 3px;
   letter-spacing: 0;
 }
 
 .ov-label {
   font-size: 12px;
   color: var(--text-sub);
-  letter-spacing: 0.03em;
-  margin-top: 7px;
+  letter-spacing: 0.06em;
+  margin-top: 8px;
 }
 
 /* ---------- 图表：maintainAspectRatio=false 时需固定高度 ---------- */
 .chart-box {
   position: relative;
-  height: 250px;
+  height: 256px;
 }
 
-/* ---------- 热力图 ---------- */
+/* ---------- 热力图与微图例 ---------- */
+.heat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.heat-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
 .heatmap {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
   gap: 8px;
 }
 
 .heat-cell {
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 0;
-  transition: all var(--transition);
+  border: 1px solid hsla(var(--theme-h), 32%, 65%, 0.12);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
+    inset 0 -2px 3px hsla(var(--theme-h), 40%, 34%, 0.14),
+    0 2px 5px hsla(var(--theme-h), 35%, 40%, 0.08);
+  transition: transform var(--transition-spring), box-shadow var(--transition);
+}
+
+:root[data-theme="dark"] .heat-cell {
+  border-color: hsla(var(--theme-h), 36%, 80%, 0.12);
+  box-shadow:
+    inset 0 1px 1px hsla(var(--theme-h), 40%, 94%, 0.18),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.36),
+    0 3px 7px rgba(0, 0, 0, 0.3);
 }
 
 .heat-cell:hover {
-  transform: scale(1.1);
-  box-shadow: var(--shadow-sm);
+  transform: translateY(-3px) scale(1.14);
+  box-shadow:
+    0 8px 16px hsla(var(--theme-h), 42%, 40%, 0.22),
+    0 0 0 2px var(--primary-soft),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.56);
 }
 
 .heat-cell:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.96);
 }
 
-.heat-0 { background: var(--heat-0); }
+.heat-0 { background: var(--heat-0); box-shadow: inset 0 1.5px 3px hsla(var(--theme-h), 25%, 35%, 0.08); }
 .heat-1 { background: var(--heat-1); }
 .heat-2 { background: var(--heat-2); }
-.heat-3 { background: var(--heat-3); }
+.heat-3 {
+  background: linear-gradient(180deg, hsl(var(--theme-h), 52%, 70%) 0%, var(--primary-hover) 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -2px 3px hsla(var(--theme-h), 54%, 28%, 0.28),
+    0 4px 12px var(--primary-glow);
+}
 
-/* 桌面端概览四列 */
+/* 桌面端概览四列 + 洞察双列 */
+.insights-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap);
+}
+
+.insight-card {
+  margin-bottom: 0;
+}
+
+.rhythm-list,
+.tag-stat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.rhythm-row,
+.tag-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rhythm-label,
+.tag-stat-name {
+  flex-shrink: 0;
+  width: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.tag-stat-name {
+  width: 64px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3D 凹槽玻璃管道 + 液态流光能量条 */
+.rhythm-track {
+  flex: 1;
+  height: 11px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 2px 4px hsla(var(--theme-h), 28%, 32%, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+:root[data-theme="dark"] .rhythm-track {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.5),
+    0 1px 0 hsla(var(--theme-h), 36%, 90%, 0.06);
+}
+
+.rhythm-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, transparent 55%),
+    linear-gradient(90deg, var(--ring-start), var(--ring-end));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 10px var(--primary-glow);
+  transition: width 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.rhythm-fill.is-soft {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, transparent 55%),
+    linear-gradient(90deg, var(--primary-soft), var(--primary));
+}
+
+.rhythm-val,
+.tag-stat-meta {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 44px;
+}
+
+.tag-stat-meta {
+  min-width: 78px;
+}
+
+.insight-notes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.insight-notes li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-sub);
+}
+
+.insight-notes li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 6px var(--primary-glow);
+}
+
+.insight-notes strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.insight-empty {
+  font-size: 13px;
+  color: var(--text-faint);
+  line-height: 1.65;
+  padding: 10px 0;
+}
+
 @media (min-width: 641px) {
   .overview-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+
+  .insights-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .insight-wide {
+    grid-column: 1 / -1;
   }
 }

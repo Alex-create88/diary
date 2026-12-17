@@ -20,6 +20,14 @@
     }
   }
 
+  function notify(msg, type) {
+    if (global.Diary.Toast && typeof global.Diary.Toast.show === 'function') {
+      global.Diary.Toast.show(msg, type || 'warn');
+    } else {
+      alert(msg);
+    }
+  }
+
   function writeJson(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
@@ -27,7 +35,7 @@
     } catch (e) {
       console.error('写入本地数据失败：' + key, e);
       if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {
-        alert('本地存储空间不足，请清理部分旧记录。');
+        notify('本地存储空间不足，请清理部分旧记录', 'warn');
       }
       return false;
     }
@@ -133,11 +141,11 @@
       return meta.customTags;
     }
     if (trimmed.length > C.LIMIT_TAG_NAME) {
-      alert('标签最长 ' + C.LIMIT_TAG_NAME + ' 个字');
+      notify('标签最长 ' + C.LIMIT_TAG_NAME + ' 个字', 'warn');
       return meta.customTags;
     }
     if (meta.customTags.length >= C.LIMIT_TAG_TOTAL) {
-      alert('标签最多 ' + C.LIMIT_TAG_TOTAL + ' 个');
+      notify('标签最多 ' + C.LIMIT_TAG_TOTAL + ' 个', 'warn');
       return meta.customTags;
     }
     meta.customTags.push(trimmed);
